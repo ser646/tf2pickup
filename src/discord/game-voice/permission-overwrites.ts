@@ -52,10 +52,7 @@ export function buildPrivateVoiceChannelOverwrites(
         deny: [PermissionFlagsBits.Connect],
       })),
     ...[...deniedUsers]
-      .filter(
-        userId =>
-          userId !== botUserId && !allowedUsers.has(userId) && !visibleOnlyUsers.has(userId),
-      )
+      .filter(userId => userId !== botUserId && !allowedUsers.has(userId) && !visibleOnlyUsers.has(userId))
       .map((userId): OverwriteResolvable => ({
         id: userId,
         type: OverwriteType.Member,
