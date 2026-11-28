@@ -10,6 +10,7 @@ import { safe } from '../../utils/safe'
 import { VoiceServerType } from '../../shared/types/voice-server-type'
 import { discord } from '../index'
 import { gameVoice } from '../game-voice'
+import { handleDeletedMatchVoiceChannel, shouldSkipLobbySeating } from '../game-voice/channel-deleted'
 import { restoreStaleNicknames, syncGameNicknames } from '../game-voice/nicknames'
 
 const activeGameStates: GameState[] = [
@@ -60,8 +61,21 @@ export default fp(
 
     await restoreStaleNicknames()
 
+    client.on('channelDelete', channel => {
+      void handleDeletedMatchVoiceChannel(channel.guild.id, channel.id).catch((error: unknown) => {
+        logger.warn(
+          { error, guildId: channel.guild.id, channelId: channel.id },
+          'failed to return players to the Discord lobby after a match channel was deleted',
+        )
+      })
+    })
+
     client.on('voiceStateUpdate', (before, after) => {
       if (before.channelId === after.channelId || !after.channelId) {
+        return
+      }
+
+      if (shouldSkipLobbySeating(after.id, after.channelId)) {
         return
       }
 

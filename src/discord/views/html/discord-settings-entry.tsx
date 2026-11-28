@@ -117,18 +117,6 @@ export async function DiscordSettingsEntry(props: { steamId: SteamId64 }) {
               </label>
             </div>
           </dialog>
-          <p class="text-sm text-zinc-400">
-            Your linking code
-            <span class="ml-2">
-              · Expires in{' '}
-              <span data-countdown-until={codeExpiresAt?.getTime() ?? Date.now()}>10:00</span>
-            </span>
-          </p>
-          <p class="my-2 font-mono text-2xl tracking-widest break-all" safe>
-            {generatedCode}
-          </p>
-          <p class="text-xs text-zinc-400">This code can only be used once.</p>
-
           <div class="mt-5 border-t border-zinc-700 pt-4">
             <p class="mb-2 font-semibold">Use this command in our Discord server</p>
             <p class="mb-3 text-sm text-zinc-400">

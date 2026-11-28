@@ -119,9 +119,8 @@ export async function SkillOnboardingDialog(props: { actor?: User | undefined })
             </p>
           ) : (
             <p class="text-sm text-zinc-400">
-              You can verify your ETF2L history now, or choose levels 1–3 for each class without
-              verification. Verification only unlocks levels 4–5; it does not choose your levels for
-              you.
+              Levels 1–3 are available for every class. Higher levels are unlocked for players with
+              qualifying ETF2L history.
             </p>
           )}
 
@@ -158,7 +157,7 @@ export async function SkillOnboardingDialog(props: { actor?: User | undefined })
                           id={'skill-tooltip-' + name + '-' + String(value)}
                           role="tooltip"
                           class={[
-                            'pointer-events-none absolute bottom-full z-50 mb-3 w-64 max-w-[calc(100vw-64px)] rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2.5 text-left text-xs leading-relaxed font-normal text-zinc-200 opacity-0 shadow-xl shadow-black/40 transition duration-150 group-focus-within:opacity-100 group-hover:opacity-100',
+                            'pointer-events-none absolute bottom-full z-50 mb-3 w-64 max-w-[calc(100vw-64px)] rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2.5 text-left text-xs leading-relaxed font-normal text-zinc-200 opacity-0 shadow-xl shadow-black/40 transition duration-150 group-hover:opacity-100 peer-checked:!opacity-0',
                             value <= 2
                               ? 'left-0'
                               : value >= 5
@@ -182,19 +181,6 @@ export async function SkillOnboardingDialog(props: { actor?: User | undefined })
             </div>
           </form>
 
-          {!verification && (
-            <form
-              action={'/players/' + actor.player.steamId + '/skill-onboarding/verify'}
-              method="post"
-              hx-post={'/players/' + actor.player.steamId + '/skill-onboarding/verify'}
-              hx-target="#skill-onboarding-dialog"
-              hx-swap="outerHTML"
-            >
-              <button type="submit" class="button" data-variant="secondary">
-                Verify ETF2L history
-              </button>
-            </form>
-          )}
           <p class="text-xs text-zinc-400">
             These are self-assessed skill tags for each class in 6v6 pickups, not official ETF2L
             divisions. The division examples above are only a rough guide, not an automatic
