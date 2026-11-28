@@ -52,6 +52,7 @@ test('new players can choose class skills and cannot bypass ETF2L level limits @
   page,
 }) => {
   await page.goto(`/auth/test?steamId=${newcomer.steamId}`)
+  await page.getByRole('button', { name: 'I accept these rules' }).click()
 
   const dialog = page.locator('#skill-onboarding-dialog')
   await expect(dialog).toBeVisible()
