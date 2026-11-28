@@ -122,6 +122,11 @@ test('new players can choose class skills and cannot bypass ETF2L level limits @
   })
   expect(bypass.status()).toBe(403)
 
+  await dialog.getByRole('button', { name: 'Save class skills' }).click()
+  const scoutGroup = dialog.getByRole('group', { name: 'Scout' })
+  await expect(scoutGroup.locator('[data-skill-error]')).toBeVisible()
+  await expect(dialog.getByRole('group', { name: 'Soldier' }).locator('[data-skill-error]')).toBeHidden()
+
   const choices = [
     ['Scout', 'Beginner'],
     ['Soldier', 'Familiar'],
