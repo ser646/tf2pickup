@@ -63,8 +63,7 @@ export async function handleDeletedMatchVoiceChannel(
     if (
       !latest ||
       !isVoiceSeatingState(latest.state) ||
-      !channels ||
-      channels.guildId !== guildId ||
+      channels?.guildId !== guildId ||
       (channels.blu !== deletedChannelId && channels.red !== deletedChannelId)
     ) {
       continue
