@@ -1,7 +1,17 @@
 const preferenceEndpoint = '/settings/discord-voice-preference'
 
 function launchDiscord(mode: 'app' | 'browser', deepLink: string, browserUrl: string) {
-  window.location.assign(mode === 'app' ? deepLink : browserUrl)
+  if (mode === 'app') {
+    window.location.assign(deepLink)
+    return
+  }
+
+  const browserWindow = window.open(browserUrl, '_blank')
+  if (browserWindow) {
+    browserWindow.opener = null
+  } else {
+    window.location.assign(browserUrl)
+  }
 }
 
 document.addEventListener(

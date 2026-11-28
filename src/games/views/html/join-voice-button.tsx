@@ -111,7 +111,7 @@ async function JoinVoiceButtonContent(props: {
       </a>
       <dialog
         id={dialogId}
-        class="w-[440px] max-w-[calc(100vw-32px)] rounded-2xl bg-zinc-900 p-6 shadow-xl"
+        class="w-[440px] max-w-[calc(100vw-32px)] rounded-2xl bg-zinc-900 p-6 text-zinc-100 shadow-xl"
         data-discord-voice-dialog
       >
         <div class="flex flex-col gap-5">
