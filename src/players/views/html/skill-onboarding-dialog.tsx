@@ -127,10 +127,21 @@ export async function SkillOnboardingDialog(props: { actor?: User | undefined })
           <form action={'/players/' + actor.player.steamId + '/skill-onboarding'} method="post">
             <div class="flex flex-col gap-5">
               {classes.map(({ name }) => (
-                <fieldset class="rounded-md border border-zinc-700 p-4">
+                <fieldset
+                  class="rounded-md border border-zinc-700 p-4"
+                  data-skill-fieldset
+                  tabindex="-1"
+                >
                   <legend class="px-2 text-lg font-bold" safe>
                     {classLabels[name]}
                   </legend>
+                  <p
+                    class="mb-3 hidden rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300"
+                    data-skill-error
+                    role="alert"
+                  >
+                    Choose one skill level for this class.
+                  </p>
                   <div class="flex flex-wrap gap-2">
                     {skillLevels.map(({ value, label, color, description }) => (
                       <label class="group relative cursor-pointer">
@@ -140,7 +151,6 @@ export async function SkillOnboardingDialog(props: { actor?: User | undefined })
                           name={'skill_' + name}
                           value={String(value)}
                           disabled={value > maxLevel}
-                          required
                         />
                         <span
                           aria-describedby={'skill-tooltip-' + name + '-' + String(value)}
@@ -187,6 +197,34 @@ export async function SkillOnboardingDialog(props: { actor?: User | undefined })
       <script>{`
         const dialog = document.getElementById('${id}');
         if (dialog && !dialog.open) dialog.showModal();
+
+        const form = dialog?.querySelector('form');
+        form?.addEventListener('submit', event => {
+          const fieldsets = [...form.querySelectorAll('[data-skill-fieldset]')];
+          const missing = fieldsets.filter(fieldset => !fieldset.querySelector('input[type="radio"]:checked'));
+
+          for (const fieldset of fieldsets) {
+            const error = fieldset.querySelector('[data-skill-error]');
+            if (error) error.classList.toggle('hidden', !missing.includes(fieldset));
+            fieldset.classList.toggle('border-red-500', missing.includes(fieldset));
+          }
+
+          if (missing.length > 0) {
+            event.preventDefault();
+            missing[0].focus();
+            missing[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        });
+
+        form?.addEventListener('change', event => {
+          const input = event.target;
+          if (!(input instanceof HTMLInputElement) || input.type !== 'radio') return;
+          const fieldset = input.closest('[data-skill-fieldset]');
+          if (!fieldset) return;
+          const error = fieldset.querySelector('[data-skill-error]');
+          if (error) error.classList.add('hidden');
+          fieldset.classList.remove('border-red-500');
+        });
       `}</script>
     </>
   )
