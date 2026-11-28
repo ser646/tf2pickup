@@ -1,11 +1,13 @@
-import { test } from '@playwright/test'
 import { MongoClient } from 'mongodb'
+import { test } from '@playwright/test'
 import { expect } from '../fixtures/expect'
 import { users } from '../data'
 
 const newcomer = users.find(({ name }) => name === 'Newcomer')!
+const onboardingSettingKey = 'players.skill_onboarding_enabled'
+let previousOnboardingSetting: { key: string; value: boolean } | null = null
 
-async function setSkillOnboardingEnabled(enabled: boolean) {
+test.beforeAll(async () => {
   if (!process.env.MONGODB_URI) {
     throw new Error('MONGODB_URI is required to configure skill onboarding for this test')
   }
@@ -13,27 +15,37 @@ async function setSkillOnboardingEnabled(enabled: boolean) {
   const client = new MongoClient(process.env.MONGODB_URI)
   try {
     await client.connect()
-    const configuration = client.db().collection('configuration')
-    if (enabled) {
-      await configuration.updateOne(
-        { key: 'players.skill_onboarding_enabled' },
-        { $set: { value: true } },
+    const configuration = client.db().collection<{ key: string; value: boolean }>('configuration')
+    previousOnboardingSetting = await configuration.findOne({ key: onboardingSettingKey })
+    await configuration.updateOne(
+      { key: onboardingSettingKey },
+      { $set: { value: true } },
+      { upsert: true },
+    )
+  } finally {
+    await client.close()
+  }
+})
+
+test.afterAll(async () => {
+  if (!process.env.MONGODB_URI) return
+
+  const client = new MongoClient(process.env.MONGODB_URI)
+  try {
+    await client.connect()
+    const configuration = client.db().collection<{ key: string; value: boolean }>('configuration')
+    if (previousOnboardingSetting) {
+      await configuration.replaceOne(
+        { key: onboardingSettingKey },
+        previousOnboardingSetting,
         { upsert: true },
       )
     } else {
-      await configuration.deleteOne({ key: 'players.skill_onboarding_enabled' })
+      await configuration.deleteOne({ key: onboardingSettingKey })
     }
   } finally {
     await client.close()
   }
-}
-
-test.beforeEach(async () => {
-  await setSkillOnboardingEnabled(true)
-})
-
-test.afterEach(async () => {
-  await setSkillOnboardingEnabled(false)
 })
 
 test('new players can choose class skills and cannot bypass ETF2L level limits @6v6', async ({
@@ -55,31 +67,27 @@ test('new players can choose class skills and cannot bypass ETF2L level limits @
     await expect(classGroup.getByRole('radio', { name: 'Advanced' })).toBeDisabled()
   }
 
-  const bypass = await page.request.post(
-    `/players/${newcomer.steamId}/skill-onboarding`,
-    {
-      form: {
-        skill_scout: '4',
-        skill_soldier: '1',
-        skill_demoman: '1',
-        skill_medic: '1',
-      },
+  const bypass = await page.request.post(`/players/${newcomer.steamId}/skill-onboarding`, {
+    form: {
+      skill_scout: '4',
+      skill_soldier: '1',
+      skill_demoman: '1',
+      skill_medic: '1',
     },
-  )
+  })
   expect(bypass.status()).toBe(403)
 
   const choices = [
-    ['Scout', 'Beginner', '2'],
-    ['Soldier', 'Familiar', '3'],
-    ['Demoman', 'Newbie', '1'],
-    ['Medic', 'Beginner', '2'],
+    ['Scout', 'Beginner'],
+    ['Soldier', 'Familiar'],
+    ['Demoman', 'Newbie'],
+    ['Medic', 'Beginner'],
   ] as const
 
-  for (const [className, label, value] of choices) {
+  for (const [className, label] of choices) {
     const classGroup = dialog.getByRole('group', { name: className })
     await classGroup.getByText(label, { exact: true }).click()
     await expect(classGroup.getByRole('radio', { name: label })).toBeChecked()
-    expect(value).toBeTruthy()
   }
 
   await dialog.getByRole('button', { name: 'Save class skills' }).click()
