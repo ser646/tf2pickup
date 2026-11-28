@@ -1,0 +1,109 @@
+import { test } from '@playwright/test'
+import { MongoClient } from 'mongodb'
+import { expect } from '../fixtures/expect'
+import { users } from '../data'
+
+const newcomer = users.find(({ name }) => name === 'Newcomer')!
+
+async function setSkillOnboardingEnabled(enabled: boolean) {
+  if (!process.env.MONGODB_URI) {
+    throw new Error('MONGODB_URI is required to configure skill onboarding for this test')
+  }
+
+  const client = new MongoClient(process.env.MONGODB_URI)
+  try {
+    await client.connect()
+    const configuration = client.db().collection('configuration')
+    if (enabled) {
+      await configuration.updateOne(
+        { key: 'players.skill_onboarding_enabled' },
+        { $set: { value: true } },
+        { upsert: true },
+      )
+    } else {
+      await configuration.deleteOne({ key: 'players.skill_onboarding_enabled' })
+    }
+  } finally {
+    await client.close()
+  }
+}
+
+test.beforeEach(async () => {
+  await setSkillOnboardingEnabled(true)
+})
+
+test.afterEach(async () => {
+  await setSkillOnboardingEnabled(false)
+})
+
+test('new players can choose class skills and cannot bypass ETF2L level limits @6v6', async ({
+  page,
+}) => {
+  await page.goto(`/auth/test?steamId=${newcomer.steamId}`)
+
+  const dialog = page.locator('#skill-onboarding-dialog')
+  await expect(dialog).toBeVisible()
+  await expect(
+    dialog.getByRole('heading', { name: 'Choose your 6v6 class skills' }),
+  ).toBeVisible()
+
+  const classes = ['Scout', 'Soldier', 'Demoman', 'Medic']
+  for (const className of classes) {
+    const classGroup = dialog.getByRole('group', { name: className })
+    await expect(classGroup).toBeVisible()
+    await expect(classGroup.getByRole('radio', { name: 'Experienced' })).toBeDisabled()
+    await expect(classGroup.getByRole('radio', { name: 'Advanced' })).toBeDisabled()
+  }
+
+  const bypass = await page.request.post('/players/' + newcomer.steamId + '/skill-onboarding', {
+    form: {
+      skill_scout: '4',
+      skill_soldier: '1',
+      skill_demoman: '1',
+      skill_medic: '1',
+    },
+  })
+  expect(bypass.status()).toBe(403)
+
+  const choices = [
+    ['Scout', 'Beginner', '2'],
+    ['Soldier', 'Familiar', '3'],
+    ['Demoman', 'Newbie', '1'],
+    ['Medic', 'Beginner', '2'],
+  ] as const
+
+  for (const [className, label, value] of choices) {
+    const classGroup = dialog.getByRole('group', { name: className })
+    await classGroup.getByText(label, { exact: true }).click()
+    await expect(classGroup.getByRole('radio', { name: label })).toBeChecked()
+    expect(value).toBeTruthy()
+  }
+
+  await dialog.getByRole('button', { name: 'Save class skills' }).click()
+  await expect(dialog).not.toBeVisible()
+
+  const client = new MongoClient(process.env.MONGODB_URI!)
+  try {
+    await client.connect()
+    const savedPlayer = (await client
+      .db()
+      .collection('players')
+      .findOne(
+        { steamId: newcomer.steamId },
+        { projection: { 'skill.6v6': 1, skillOnboardingCompletedAt: 1 } },
+      )) as unknown as {
+      skill?: { '6v6'?: Record<string, number> }
+      skillOnboardingCompletedAt?: Date
+    } | null
+
+    expect(savedPlayer?.skill?.['6v6']).toEqual({
+      scout: 2,
+      soldier: 3,
+      demoman: 1,
+      medic: 2,
+    })
+    expect(savedPlayer?.skillOnboardingCompletedAt).toBeTruthy()
+  } finally {
+    await client.close()
+  }
+})
