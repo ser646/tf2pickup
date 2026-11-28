@@ -154,7 +154,18 @@ export function toDiscordDeepLink(url: string): string {
     const parsedUrl = new URL(url)
     if (!['discord.com', 'discordapp.com'].includes(parsedUrl.hostname)) return url
 
-    const [resource, guildId, channelId] = parsedUrl.pathname.split('/').filter(Boolean)
+    const segments = parsedUrl.pathname.split('/').filter(Boolean)
+
+    if (parsedUrl.hostname === 'discord.gg') {
+      const inviteCode = segments[0]
+      return inviteCode ? `discord://-/invite/${inviteCode}` : url
+    }
+
+    const [resource, guildId, channelId] = segments
+    if (resource === 'invite' && guildId) {
+      return `discord://-/invite/${guildId}`
+    }
+
     if (resource !== 'channels' || !guildId || !channelId) return url
 
     return `discord://-/channels/${guildId}/${channelId}`
