@@ -200,7 +200,7 @@ export async function SkillOnboardingDialog(props: { actor?: User | undefined })
 
         const form = dialog?.querySelector('form');
         form?.addEventListener('submit', event => {
-          const fieldsets = [...form.querySelectorAll('[data-skill-fieldset]')];
+          const fieldsets = [...form.querySelectorAll<HTMLFieldSetElement>('[data-skill-fieldset]')];
           const missing = fieldsets.filter(fieldset => !fieldset.querySelector('input[type="radio"]:checked'));
 
           for (const fieldset of fieldsets) {
