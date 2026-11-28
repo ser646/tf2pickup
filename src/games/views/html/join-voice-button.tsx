@@ -55,7 +55,6 @@ async function JoinVoiceButtonContent(props: {
   }
 
   const isDiscord = voiceServerType === VoiceServerType.discord
-  const voiceUrl = isDiscord ? toDiscordDeepLink(slot.voiceServerUrl) : slot.voiceServerUrl
   const needsVerification =
     voiceServerType === VoiceServerType.mumble &&
     !player.mumbleCertificate &&
@@ -64,9 +63,8 @@ async function JoinVoiceButtonContent(props: {
   return (
     <>
       <a
-        href={voiceUrl}
-        target={isDiscord ? '_blank' : undefined}
-        rel={isDiscord ? 'noopener noreferrer' : undefined}
+        href={slot.voiceServerUrl}
+        data-discord-deep-link={isDiscord ? toDiscordDeepLink(slot.voiceServerUrl) : undefined}
         class="button"
         hx-boost="false"
         data-umami-event="join-voice"
