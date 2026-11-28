@@ -100,10 +100,7 @@ export async function handleDeletedMatchVoiceChannel(
               expiresAt: Date.now() + 15_000,
             })
             try {
-              await member.voice.setChannel(
-                lobby,
-                'Return player to LOBBY after match channel deletion',
-              )
+              await member.voice.setChannel(lobby, 'Return player to LOBBY after match channel deletion')
             } catch (error) {
               pendingLobbyMoves.delete(userId)
               throw error
