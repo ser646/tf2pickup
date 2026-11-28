@@ -51,8 +51,7 @@ export const connectStringToLink = async (connectString: string): Promise<string
       server = resolved
       dnsCache.set(connect.server, {
         address: server,
-        expiresAt:
-          Date.now() + (server === connect.server ? dnsNegativeCacheTtlMs : dnsCacheTtlMs),
+        expiresAt: Date.now() + (server === connect.server ? dnsNegativeCacheTtlMs : dnsCacheTtlMs),
       })
     }
   }
