@@ -173,7 +173,7 @@ test('new players can choose class skills and cannot bypass ETF2L level limits @
   await expect(dialog.locator('[data-skill-validation-summary]')).toBeVisible()
   await expect(
     dialog.getByRole('group', { name: 'Soldier' }).locator('[data-skill-error]'),
-  ).toBeHidden()
+  ).toBeVisible()
 
   const choices = [
     ['Scout', 'Beginner'],
@@ -201,6 +201,8 @@ test('new players can choose class skills and cannot bypass ETF2L level limits @
       await skill.hover()
       await expect(tooltip).toHaveCSS('opacity', '1')
       await skill.click()
+      await expect(classGroup.locator('[data-skill-error]')).toBeHidden()
+      await expect(dialog.locator('[data-skill-validation-summary]')).toBeVisible()
       await expect(classGroup.getByRole('radio', { name: label })).toBeChecked()
       await expect(tooltip).toHaveCSS('opacity', '1')
       await page.mouse.move(0, 0)
@@ -211,6 +213,12 @@ test('new players can choose class skills and cannot bypass ETF2L level limits @
       await skill.click()
     }
     await expect(classGroup.getByRole('radio', { name: label })).toBeChecked()
+  }
+  await expect(dialog.locator('[data-skill-validation-summary]')).toBeHidden()
+  for (const className of classes) {
+    await expect(
+      dialog.getByRole('group', { name: className }).locator('[data-skill-error]'),
+    ).toBeHidden()
   }
 
   await dialog.getByRole('button', { name: 'Save class skills' }).click()
