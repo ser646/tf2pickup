@@ -19,16 +19,17 @@ document.addEventListener(
 
     event.preventDefault()
 
-    // Start from the web URL in a new tab. If the user cancels the desktop
-    // app prompt, the browser remains on the Discord web channel.
-    const tab = window.open(fallbackUrl, '_blank')
-    if (!tab) {
+    // Keep the HTTPS channel in its own tab. The custom protocol is launched
+    // from the original tab, so cancelling the app prompt cannot strand the
+    // fallback tab on about:blank.
+    const fallbackTab = window.open(fallbackUrl, '_blank')
+    if (!fallbackTab) {
       window.location.assign(fallbackUrl)
       return
     }
 
-    tab.opener = null
-    tab.location.href = deepLink
+    fallbackTab.opener = null
+    window.location.assign(deepLink)
   },
   true,
 )
