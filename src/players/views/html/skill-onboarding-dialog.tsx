@@ -3,6 +3,7 @@ import { Gamemode } from '../../../shared/types/gamemode'
 import type { User } from '../../../auth/types/user'
 import { gamemodeConfigs } from '../../../gamemodes/configs'
 import { Tf2ClassName } from '../../../shared/types/tf2-class-name'
+import { getVerifiedSkillMaxLevel } from '../../get-verified-skill-max-level'
 
 const classLabels: Record<Tf2ClassName, string> = {
   [Tf2ClassName.scout]: 'Scout',
@@ -84,7 +85,7 @@ export async function SkillOnboardingDialog(props: { actor?: User | undefined })
   }
 
   const verification = player.etf2lSkillVerification
-  const maxLevel = verification?.maxLevel ?? 1
+  const maxLevel = getVerifiedSkillMaxLevel(verification)
   const classes = gamemodeConfigs[Gamemode.sixes].classes
   const id = 'skill-onboarding-dialog'
 
@@ -108,13 +109,13 @@ export async function SkillOnboardingDialog(props: { actor?: User | undefined })
 
           {verification ? (
             <p class="rounded-md border border-zinc-700 bg-zinc-900 p-3 text-sm" role="status">
-              {verification.maxLevel >= 5
+              {maxLevel >= 5
                 ? 'ETF2L verified: Premiership history found. Levels 1–5 are unlocked for every class.'
-                : verification.maxLevel >= 4
+                : maxLevel >= 4
                   ? 'ETF2L verified: High / Division 1–2 history found. Levels 1–4 are unlocked for every class.'
-                  : verification.maxLevel >= 3
+                  : maxLevel >= 3
                     ? 'ETF2L verified: Mid history found. Levels 1–3 are unlocked for every class.'
-                    : verification.maxLevel >= 2
+                    : maxLevel >= 2
                       ? 'ETF2L verified: Open / Low history found. Levels 1–2 are unlocked for every class.'
                       : 'ETF2L checked: no qualifying Open / Low or higher 6v6 history found. Only Newbie is available.'}
               {verification.highestDivision
@@ -128,7 +129,7 @@ export async function SkillOnboardingDialog(props: { actor?: User | undefined })
             </p>
           )}
 
-          {!verification && (
+          {maxLevel === 1 && (
             <form
               hx-post={'/players/' + actor.player.steamId + '/skill-onboarding/verify'}
               hx-target={'#' + id}

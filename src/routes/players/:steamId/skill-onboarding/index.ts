@@ -9,6 +9,7 @@ import { Tf2ClassName } from '../../../../shared/types/tf2-class-name'
 import { steamId64 } from '../../../../shared/schemas/steam-id-64'
 import { routes } from '../../../../utils/routes'
 import { SkillOnboardingDialog } from '../../../../players/views/html/skill-onboarding-dialog'
+import { getVerifiedSkillMaxLevel } from '../../../../players/get-verified-skill-max-level'
 
 const paramsSchema = z.object({ steamId: steamId64 })
 
@@ -49,9 +50,9 @@ export default routes(async app => {
         throw errors.badRequest('Your 6v6 skill has already been set')
       }
 
-      const maxLevel = player.etf2lSkillVerification?.maxLevel ?? 3
+      const maxLevel = getVerifiedSkillMaxLevel(player.etf2lSkillVerification)
       if (Object.values(request.body).some(level => level > maxLevel)) {
-        throw errors.forbidden('Verify your ETF2L history before selecting level 4 or 5')
+        throw errors.forbidden('Verify your ETF2L history before selecting a level above your verified division')
       }
 
       const skill: PlayerSkill = {
@@ -110,7 +111,7 @@ export default routes(async app => {
             'error',
             error instanceof Etf2lApiError && error.response.status === 404
               ? 'No ETF2L profile is linked to this Steam account'
-              : 'ETF2L is unavailable. You can still choose a level from 1–3.',
+              : 'ETF2L is unavailable. Newbie is always available; verify ETF2L history to unlock more levels.',
           )
           if (request.isHtmx()) {
             await reply.html(SkillOnboardingDialog({ actor: request.user }))
@@ -137,7 +138,7 @@ export default routes(async app => {
           steamId,
         )
       } catch {
-        request.flash('error', 'ETF2L is unavailable. You can still choose a level from 1–3.')
+        request.flash('error', 'ETF2L is unavailable. Newbie is always available; verify ETF2L history to unlock more levels.')
         if (request.isHtmx()) {
           await reply.html(SkillOnboardingDialog({ actor: request.user }))
           return
