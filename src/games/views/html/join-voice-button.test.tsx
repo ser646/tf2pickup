@@ -10,7 +10,7 @@ import { Tf2ClassName } from '../../../shared/types/tf2-class-name'
 import { Tf2Team } from '../../../shared/types/tf2-team'
 import type { SteamId64 } from '../../../shared/types/steam-id-64'
 import { VoiceServerType } from '../../../shared/types/voice-server-type'
-import { JoinVoiceButton } from './join-voice-button'
+import { JoinVoiceButton, toDiscordDeepLink } from './join-voice-button'
 
 vi.mock('../../../configuration', () => ({
   configuration: { get: vi.fn() },
@@ -26,6 +26,7 @@ vi.mock('../../../mumble/is-verification-enabled', () => ({
 
 const steamId = '76561198000000001' as SteamId64
 const discordUrl = 'https://discord.com/channels/100/200'
+const discordDeepLink = 'discord://-/channels/100/200'
 
 const game = {
   number: 42 as GameNumber,
@@ -43,6 +44,21 @@ const game = {
   ],
 }
 
+describe('toDiscordDeepLink()', () => {
+  it.each([
+    'https://discord.com/channels/100/200',
+    'https://discordapp.com/channels/100/200/300',
+  ])('converts %s to a desktop app deep link', url => {
+    expect(toDiscordDeepLink(url)).toBe(discordDeepLink)
+  })
+
+  it('leaves unrelated URLs unchanged', () => {
+    expect(toDiscordDeepLink('https://example.com/channels/100/200')).toBe(
+      'https://example.com/channels/100/200',
+    )
+  })
+})
+
 describe('JoinVoiceButton', () => {
   beforeEach(() => {
     vi.mocked(configuration.get).mockResolvedValue(VoiceServerType.discord)
@@ -58,10 +74,10 @@ describe('JoinVoiceButton', () => {
     const root = parse(html)
 
     expect(root.querySelector('a[href="/discord/link"]')?.text).toContain('link Discord')
-    expect(root.querySelector('a[href="https://discord.com/channels/100/200"]')).toBeNull()
+    expect(root.querySelector(`a[href="${discordDeepLink}"]`)).toBeNull()
   })
 
-  it('shows the Discord channel link after the player has linked Discord', async () => {
+  it('opens the Discord desktop app from a new tab after the player has linked Discord', async () => {
     vi.mocked(players.bySteamId).mockResolvedValue({
       mumbleCertificate: undefined,
       discordLink: { userId: '123456789012345678', linkedAt: new Date() },
@@ -69,10 +85,11 @@ describe('JoinVoiceButton', () => {
 
     const html = await JoinVoiceButton({ game, actor: steamId })
     const root = parse(html)
+    const link = root.querySelector(`a[href="${discordDeepLink}"]`)
 
-    expect(root.querySelector('a[href="https://discord.com/channels/100/200"]')?.text).toContain(
-      'join voice',
-    )
+    expect(link?.text).toContain('join voice')
+    expect(link?.getAttribute('target')).toBe('_blank')
+    expect(link?.getAttribute('rel')).toBe('noopener noreferrer')
     expect(root.querySelector('a[href="/discord/link"]')).toBeNull()
   })
 
