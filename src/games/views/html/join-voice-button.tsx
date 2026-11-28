@@ -5,6 +5,7 @@ import type { GameModel } from '../../../database/models/game.model'
 import { IconHeadset } from '../../../html/components/icons'
 import { isVerificationEnabled } from '../../../mumble/is-verification-enabled'
 import { players } from '../../../players'
+import { toDiscordDeepLink } from '../../../discord/deep-link'
 import type { SteamId64 } from '../../../shared/types/steam-id-64'
 
 export async function JoinVoiceButton(props: {
@@ -147,31 +148,6 @@ async function JoinVoiceButtonContent(props: {
       )}
     </>
   )
-}
-
-export function toDiscordDeepLink(url: string): string {
-  try {
-    const parsedUrl = new URL(url)
-    if (!['discord.com', 'discordapp.com'].includes(parsedUrl.hostname)) return url
-
-    const segments = parsedUrl.pathname.split('/').filter(Boolean)
-
-    if (parsedUrl.hostname === 'discord.gg') {
-      const inviteCode = segments[0]
-      return inviteCode ? `discord://-/invite/${inviteCode}` : url
-    }
-
-    const [resource, guildId, channelId] = segments
-    if (resource === 'invite' && guildId) {
-      return `discord://-/invite/${guildId}`
-    }
-
-    if (resource !== 'channels' || !guildId || !channelId) return url
-
-    return `discord://-/channels/${guildId}/${channelId}`
-  } catch {
-    return url
-  }
 }
 
 function getPlayerSlot(game: Pick<GameModel, 'slots'>, actor?: SteamId64) {
