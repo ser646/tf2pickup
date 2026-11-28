@@ -7,6 +7,40 @@ const newcomer = users.find(({ name }) => name === 'Newcomer')!
 const onboardingSettingKey = 'players.skill_onboarding_enabled'
 let previousOnboardingSetting: { key: string; value: boolean } | null = null
 
+async function updateTestConfiguration(enabled: boolean) {
+  const client = new MongoClient(process.env.MONGODB_URI!)
+  try {
+    await client.connect()
+    await client.db().collection('configuration').updateOne(
+      { key: onboardingSettingKey },
+      { $set: { value: enabled } },
+      { upsert: true },
+    )
+  } finally {
+    await client.close()
+  }
+}
+
+async function resetNewcomer() {
+  const client = new MongoClient(process.env.MONGODB_URI!)
+  try {
+    await client.connect()
+    await client.db().collection('players').updateOne(
+      { steamId: newcomer.steamId },
+      {
+        $set: { hasAcceptedRules: false },
+        $unset: {
+          skill: 1,
+          skillOnboardingCompletedAt: 1,
+          etf2lSkillVerification: 1,
+        },
+      },
+    )
+  } finally {
+    await client.close()
+  }
+}
+
 test.beforeAll(async () => {
   if (!process.env.MONGODB_URI) {
     throw new Error('MONGODB_URI is required to configure skill onboarding for this test')
@@ -17,11 +51,6 @@ test.beforeAll(async () => {
     await client.connect()
     const configuration = client.db().collection<{ key: string; value: boolean }>('configuration')
     previousOnboardingSetting = await configuration.findOne({ key: onboardingSettingKey })
-    await configuration.updateOne(
-      { key: onboardingSettingKey },
-      { $set: { value: true } },
-      { upsert: true },
-    )
   } finally {
     await client.close()
   }
@@ -33,7 +62,7 @@ test.afterAll(async () => {
   const client = new MongoClient(process.env.MONGODB_URI)
   try {
     await client.connect()
-    const configuration = client.db().collection<{ key: string; value: boolean }>('configuration')
+    const configuration = client.db().collection('configuration')
     if (previousOnboardingSetting) {
       await configuration.replaceOne(
         { key: onboardingSettingKey },
@@ -46,12 +75,28 @@ test.afterAll(async () => {
   } finally {
     await client.close()
   }
+
+  await resetNewcomer()
+})
+
+test('does not show skill onboarding when the feature is disabled @6v6', async ({ page }) => {
+  await updateTestConfiguration(false)
+  await resetNewcomer()
+  await page.goto(`/auth/test?steamId=${newcomer.steamId}&acceptedRules=false`)
+
+  const acceptRulesDialog = page.getByTitle('Accept rules dialog')
+  await expect(acceptRulesDialog).toBeVisible()
+  await acceptRulesDialog.getByRole('button', { name: 'I accept these rules' }).click()
+  await expect(acceptRulesDialog).not.toBeVisible()
+  await expect(page.locator('#skill-onboarding-dialog')).toHaveCount(0)
 })
 
 test('new players can choose class skills and cannot bypass ETF2L level limits @6v6', async ({
   page,
 }) => {
-  await page.goto(`/auth/test?steamId=${newcomer.steamId}`)
+  await updateTestConfiguration(true)
+  await resetNewcomer()
+  await page.goto(`/auth/test?steamId=${newcomer.steamId}&acceptedRules=false`)
   await page.getByRole('button', { name: 'I accept these rules' }).click()
 
   const dialog = page.locator('#skill-onboarding-dialog')
