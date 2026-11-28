@@ -24,9 +24,6 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: pnpm/action-setup@v6.1.1
       - run: pnpm install
-      - run: |
-          pnpm exec prettier --write src/discord/game-voice/permission-overwrites.ts
-          git diff --color=never -- src/discord/game-voice/permission-overwrites.ts
       - run: pnpm lint
 
   xss-scan:
