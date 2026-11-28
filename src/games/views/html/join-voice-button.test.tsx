@@ -77,7 +77,7 @@ describe('JoinVoiceButton', () => {
     expect(root.querySelector(`a[href="${discordUrl}"]`)).toBeNull()
   })
 
-  it('opens the Discord desktop app from a new tab after the player has linked Discord', async () => {
+  it('provides a web fallback and desktop app deep link after the player has linked Discord', async () => {
     vi.mocked(players.bySteamId).mockResolvedValue({
       mumbleCertificate: undefined,
       discordLink: { userId: '123456789012345678', linkedAt: new Date() },
