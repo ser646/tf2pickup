@@ -112,6 +112,7 @@ const gridColsByGamemode: Record<Gamemode, string> = {
   [Gamemode.bball]: 'xl:grid-cols-2',
   [Gamemode.fours]: 'xl:grid-cols-4',
   [Gamemode.ultitrio]: 'xl:grid-cols-3',
+  [Gamemode.onevone]: 'xl:grid-cols-2',
 }
 
 async function Queue(props: {
@@ -159,8 +160,14 @@ async function Queue(props: {
           <div class="queue-team-heading-spacer" aria-hidden="true"></div>
           {positions.map(position => (
             <h2 class="queue-class-heading">
-              <GameClassIcon gameClass={position.gameClass} size={32} />
-              <span>{position.gameClass}</span>
+              {props.queue.gamemode === Gamemode.onevone ? (
+                <span>Player</span>
+              ) : (
+                <>
+                  <GameClassIcon gameClass={position.gameClass} size={32} />
+                  <span>{position.gameClass}</span>
+                </>
+              )}
             </h2>
           ))}
           {teamNames.map((teamName, teamIndex) => (
