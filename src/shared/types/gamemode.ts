@@ -5,4 +5,5 @@ export enum Gamemode {
   bball = 'bball',
   fours = '4v4',
   ultitrio = 'ultitrio',
+  onevone = '1v1',
 }
