@@ -5,19 +5,24 @@ import { configuration } from '../../configuration'
 import { logger } from '../../logger'
 import { VoiceServerType } from '../../shared/types/voice-server-type'
 import { discord } from '../index'
-import { voiceSeatingStates } from './voice-seating'
+import { isVoiceSeatingState, voiceSeatingStates } from './voice-seating'
 
 const pendingLobbyMoves = new Map<string, { channelId: string; expiresAt: number }>()
 
 export function shouldSkipLobbySeating(userId: string, channelId: string): boolean {
   const pending = pendingLobbyMoves.get(userId)
-  if (!pending) return false
+  if (!pending) {
+    return false
+  }
 
   if (pending.expiresAt <= Date.now()) {
     pendingLobbyMoves.delete(userId)
     return false
   }
-  if (pending.channelId !== channelId) return false
+
+  if (pending.channelId !== channelId) {
+    return false
+  }
 
   pendingLobbyMoves.delete(userId)
   return true
@@ -42,10 +47,14 @@ export async function handleDeletedMatchVoiceChannel(
     })
     .toArray()
 
-  if (affectedGames.length === 0) return
+  if (affectedGames.length === 0) {
+    return
+  }
 
   const client = discord.client
-  if (!client?.isReady()) return
+  if (!client?.isReady()) {
+    return
+  }
 
   const guild = await client.guilds.fetch(guildId)
   for (const game of affectedGames) {
@@ -53,7 +62,7 @@ export async function handleDeletedMatchVoiceChannel(
     const channels = latest?.discordVoiceChannels
     if (
       !latest ||
-      !voiceSeatingStates.includes(latest.state as (typeof voiceSeatingStates)[number]) ||
+      !isVoiceSeatingState(latest.state) ||
       !channels ||
       channels.guildId !== guildId ||
       (channels.blu !== deletedChannelId && channels.red !== deletedChannelId)
@@ -100,7 +109,7 @@ export async function handleDeletedMatchVoiceChannel(
               expiresAt: Date.now() + 15_000,
             })
             try {
-              await member.voice.setChannel(lobby, 'Return player to LOBBY after match channel deletion')
+              await member.voice.setChannel(lobby)
             } catch (error) {
               pendingLobbyMoves.delete(userId)
               throw error
