@@ -63,7 +63,7 @@ const verifySteamCallback = (url: string): Promise<string> =>
         return
       }
 
-      if (!/^https?:\/\/steamcommunity\.com\/openid\/id\/\d{17}$/.test(result.claimedIdentifier)) {
+      if (!/^https?:\\/\\/steamcommunity\\.com\\/openid\\/id\\/\\d{17}$/.test(result.claimedIdentifier)) {
         reject(new Error('invalid claimedIdentifier'))
         return
       }
@@ -121,6 +121,7 @@ export default fp(
             'name',
             'avatar.medium',
             'preferences.soundVolume',
+            'preferences.discordVoiceLaunchMode',
             'hasAcceptedRules',
             'activeGame',
             'twitchTvProfile',
