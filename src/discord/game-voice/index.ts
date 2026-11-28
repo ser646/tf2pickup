@@ -321,7 +321,7 @@ async function lockChannelForCleanup(
     .map(state => state.id)
 
   await channel.permissionOverwrites.set(
-    permissionOverwrites(ctx, [], occupants),
+    permissionOverwrites(ctx, [], [], occupants),
     `Lock access while cleaning up game ${gameNumber}`,
   )
   return occupants
