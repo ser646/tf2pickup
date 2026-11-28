@@ -1,6 +1,5 @@
 import { ChannelType } from 'discord.js'
 import { collections } from '../../database/collections'
-import { GameState } from '../../database/models/game.model'
 import { SlotStatus } from '../../database/models/game-slot.model'
 import { configuration } from '../../configuration'
 import { logger } from '../../logger'

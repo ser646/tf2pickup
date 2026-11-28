@@ -62,6 +62,8 @@ export default fp(
     await restoreStaleNicknames()
 
     client.on('channelDelete', channel => {
+      if (!('guild' in channel)) return
+
       void handleDeletedMatchVoiceChannel(channel.guild.id, channel.id).catch(
         (error: unknown) => {
           logger.warn(
