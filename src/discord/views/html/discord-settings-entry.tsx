@@ -4,12 +4,14 @@ import { configuration } from '../../../configuration'
 import { discord } from '../../index'
 import { IconBrandDiscord } from '../../../html/components/icons'
 import { decryptLinkingCode } from '../../linking-code'
+import { toDiscordDeepLink } from '../../deep-link'
 
 export async function DiscordSettingsEntry(props: { steamId: SteamId64 }) {
   const player = await players.bySteamId(props.steamId, [
     'discordLink',
     'discordLinkCode.encryptedCode',
     'discordLinkCode.expiresAt',
+    'preferences.discordVoiceLaunchMode',
   ])
   const codeExpiresAt = player.discordLinkCode?.expiresAt
   const generatedCode =
@@ -22,6 +24,7 @@ export async function DiscordSettingsEntry(props: { steamId: SteamId64 }) {
   const inviteLink = await configuration.get('misc.discord_invite_link')
   const voiceConfigured = configuredGuilds.length === 1 && !!discord.client?.isReady()
   const canGenerateLinkingCode = voiceConfigured && !!inviteLink
+  const inviteDialogId = `discord-server-invite-launch-${props.steamId}`
 
   return (
     <div
@@ -78,12 +81,42 @@ export async function DiscordSettingsEntry(props: { steamId: SteamId64 }) {
             class="button mb-4"
             data-variant="darker"
             href={inviteLink}
-            target="_blank"
-            rel="noopener noreferrer"
+            data-discord-voice-launch
+            data-discord-deep-link={toDiscordDeepLink(inviteLink)}
+            data-discord-voice-preference={player.preferences.discordVoiceLaunchMode}
+            data-discord-voice-dialog={inviteDialogId}
+            hx-boost="false"
           >
             <IconBrandDiscord size={18} />
             Join Discord server
           </a>
+          <dialog
+            id={inviteDialogId}
+            class="w-[440px] max-w-[calc(100vw-32px)] rounded-2xl bg-zinc-900 p-6 text-zinc-100 shadow-xl"
+            data-discord-voice-dialog
+          >
+            <div class="flex flex-col gap-5">
+              <h2 class="text-xl font-bold">Open Discord server</h2>
+              <p>Where would you like to open the Discord server?</p>
+              <div class="flex flex-wrap justify-end gap-3">
+                <button type="button" class="button" data-discord-voice-choice="browser">
+                  Open in browser
+                </button>
+                <button
+                  type="button"
+                  class="button"
+                  data-variant="accent"
+                  data-discord-voice-choice="app"
+                >
+                  Open in desktop app
+                </button>
+              </div>
+              <label class="flex items-center gap-2 text-sm">
+                <input type="checkbox" data-discord-voice-remember class="accent-crimson-600" />
+                Remember my choice
+              </label>
+            </div>
+          </dialog>
           <p class="text-sm text-zinc-400">
             Your linking code
             <span class="ml-2">
