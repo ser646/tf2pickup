@@ -10,7 +10,10 @@ import { safe } from '../../utils/safe'
 import { VoiceServerType } from '../../shared/types/voice-server-type'
 import { discord } from '../index'
 import { gameVoice } from '../game-voice'
-import { handleDeletedMatchVoiceChannel, shouldSkipLobbySeating } from '../game-voice/channel-deleted'
+import {
+  handleDeletedMatchVoiceChannel,
+  shouldSkipLobbySeating,
+} from '../game-voice/channel-deleted'
 import { restoreStaleNicknames, syncGameNicknames } from '../game-voice/nicknames'
 
 const activeGameStates: GameState[] = [
