@@ -157,7 +157,7 @@ export async function SkillOnboardingDialog(props: { actor?: User | undefined })
                           id={'skill-tooltip-' + name + '-' + String(value)}
                           role="tooltip"
                           class={[
-                            'pointer-events-none absolute bottom-full z-50 mb-3 w-64 max-w-[calc(100vw-64px)] rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2.5 text-left text-xs leading-relaxed font-normal text-zinc-200 opacity-0 shadow-xl shadow-black/40 transition duration-150 group-hover:opacity-100 peer-checked:!opacity-0',
+                            'pointer-events-none absolute bottom-full z-50 mb-3 w-64 max-w-[calc(100vw-64px)] rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2.5 text-left text-xs leading-relaxed font-normal text-zinc-200 opacity-0 shadow-xl shadow-black/40 transition duration-150 group-hover:opacity-100',
                             value <= 2
                               ? 'left-0'
                               : value >= 5
