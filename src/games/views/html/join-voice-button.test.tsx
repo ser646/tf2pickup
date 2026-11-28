@@ -10,7 +10,8 @@ import { Tf2ClassName } from '../../../shared/types/tf2-class-name'
 import { Tf2Team } from '../../../shared/types/tf2-team'
 import type { SteamId64 } from '../../../shared/types/steam-id-64'
 import { VoiceServerType } from '../../../shared/types/voice-server-type'
-import { JoinVoiceButton, toDiscordDeepLink } from './join-voice-button'
+import { JoinVoiceButton } from './join-voice-button'
+import { toDiscordDeepLink } from '../../../discord/deep-link'
 
 vi.mock('../../../configuration', () => ({
   configuration: { get: vi.fn() },
@@ -51,6 +52,13 @@ describe('toDiscordDeepLink()', () => {
       expect(toDiscordDeepLink(url)).toBe(discordDeepLink)
     },
   )
+
+  it.each([
+    ['https://discord.gg/exampleInvite', 'discord://-/invite/exampleInvite'],
+    ['https://discord.com/invite/exampleInvite', 'discord://-/invite/exampleInvite'],
+  ])('converts server invite %s to a desktop app deep link', (url, deepLink) => {
+    expect(toDiscordDeepLink(url)).toBe(deepLink)
+  })
 
   it('leaves unrelated URLs unchanged', () => {
     expect(toDiscordDeepLink('https://example.com/channels/100/200')).toBe(
