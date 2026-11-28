@@ -42,8 +42,7 @@ export default routes(async app => {
             'preferences.soundVolume': req.body.soundVolume,
             ...(rememberDiscordVoiceLaunchChoice
               ? {
-                  'preferences.discordVoiceLaunchMode':
-                    req.body.discordVoiceLaunchMode ?? 'app',
+                  'preferences.discordVoiceLaunchMode': req.body.discordVoiceLaunchMode ?? 'app',
                 }
               : {}),
           },
