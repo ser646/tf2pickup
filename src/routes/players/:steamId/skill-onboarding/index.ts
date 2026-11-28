@@ -52,7 +52,9 @@ export default routes(async app => {
 
       const maxLevel = getVerifiedSkillMaxLevel(player.etf2lSkillVerification)
       if (Object.values(request.body).some(level => level > maxLevel)) {
-        throw errors.forbidden('Verify your ETF2L history before selecting a level above your verified division')
+        throw errors.forbidden(
+          'Verify your ETF2L history before selecting a level above your verified division',
+        )
       }
 
       const skill: PlayerSkill = {
@@ -138,7 +140,10 @@ export default routes(async app => {
           steamId,
         )
       } catch {
-        request.flash('error', 'ETF2L is unavailable. Newbie is always available; verify ETF2L history to unlock more levels.')
+        request.flash(
+          'error',
+          'ETF2L is unavailable. Newbie is always available; verify ETF2L history to unlock more levels.',
+        )
         if (request.isHtmx()) {
           await reply.html(SkillOnboardingDialog({ actor: request.user }))
           return

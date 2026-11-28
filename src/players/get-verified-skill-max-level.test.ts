@@ -6,8 +6,9 @@ describe('getVerifiedSkillMaxLevel', () => {
     expect(getVerifiedSkillMaxLevel(undefined)).toBe(1)
   })
 
-  it('does not trust the legacy default level without qualifying matches', () => {
+  it('does not trust legacy levels without three qualifying matches', () => {
     expect(getVerifiedSkillMaxLevel({ maxLevel: 3, qualifyingMatches: 0 })).toBe(1)
+    expect(getVerifiedSkillMaxLevel({ maxLevel: 3, qualifyingMatches: 2 })).toBe(1)
   })
 
   it.each([
