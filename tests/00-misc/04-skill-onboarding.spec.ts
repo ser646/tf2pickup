@@ -102,6 +102,7 @@ test('new players can choose class skills and cannot bypass ETF2L level limits @
   const dialog = page.locator('#skill-onboarding-dialog')
   await expect(dialog).toBeVisible()
   await expect(dialog.getByRole('heading', { name: 'Choose your 6v6 class skills' })).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Verify ETF2L history' })).toHaveCount(0)
 
   const classes = ['Scout', 'Soldier', 'Demoman', 'Medic']
   for (const className of classes) {
@@ -130,7 +131,16 @@ test('new players can choose class skills and cannot bypass ETF2L level limits @
 
   for (const [className, label] of choices) {
     const classGroup = dialog.getByRole('group', { name: className })
-    await classGroup.getByText(label, { exact: true }).click()
+    const skill = classGroup.getByText(label, { exact: true })
+    if (className === 'Scout') {
+      const tooltip = dialog.locator('#skill-tooltip-scout-2')
+      await skill.hover()
+      await expect(tooltip).toHaveCSS('opacity', '1')
+      await skill.click()
+      await expect(tooltip).toHaveCSS('opacity', '0')
+    } else {
+      await skill.click()
+    }
     await expect(classGroup.getByRole('radio', { name: label })).toBeChecked()
   }
 
