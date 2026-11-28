@@ -95,6 +95,9 @@ describe('JoinGameButton', () => {
       const html = await JoinGameButton({ game, actor })
       const link = parse(html).querySelector('.join-game-button')
       expect(link?.getAttribute('href')).toBe('steam://connect/unavailable.invalid:27015/abc')
+
+      await JoinGameButton({ game, actor })
+      expect(lookup).toHaveBeenCalledTimes(1)
     })
 
     it('links to the stv connect string when there is no actor', async () => {

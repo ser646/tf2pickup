@@ -3,6 +3,7 @@ import { isIP } from 'node:net'
 
 const dnsCache = new Map<string, { address: string; expiresAt: number }>()
 const dnsCacheTtlMs = 60_000
+const dnsNegativeCacheTtlMs = 5_000
 const dnsLookupTimeoutMs = 1_500
 
 interface SteamConnect {
@@ -41,17 +42,18 @@ export const connectStringToLink = async (connectString: string): Promise<string
           .then(result => result.address)
           .catch(() => server),
         new Promise<string>(resolve => {
-          timer = setTimeout(() => resolve(server), dnsLookupTimeoutMs)
+          timer = setTimeout(() => {
+            resolve(server)
+          }, dnsLookupTimeoutMs)
         }),
       ])
       if (timer) clearTimeout(timer)
       server = resolved
-      if (server !== connect.server) {
-        dnsCache.set(connect.server, {
-          address: server,
-          expiresAt: Date.now() + dnsCacheTtlMs,
-        })
-      }
+      dnsCache.set(connect.server, {
+        address: server,
+        expiresAt:
+          Date.now() + (server === connect.server ? dnsNegativeCacheTtlMs : dnsCacheTtlMs),
+      })
     }
   }
 
