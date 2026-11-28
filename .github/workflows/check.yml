@@ -24,8 +24,6 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: pnpm/action-setup@v6.1.1
       - run: pnpm install
-      - name: Diagnose Prettier formatting
-        run: pnpm exec prettier tests/00-misc/04-skill-onboarding.spec.ts | diff -u tests/00-misc/04-skill-onboarding.spec.ts - || true
       - run: pnpm lint
 
   xss-scan:
