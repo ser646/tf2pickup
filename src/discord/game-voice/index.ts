@@ -356,12 +356,14 @@ async function ensureBotChannelAccess(ctx: VoiceContext, channel: VoiceChannel):
 function permissionOverwrites(
   { guild }: VoiceContext,
   userIds: string[],
+  visibleOnlyUserIds: string[] = [],
   deniedUserIds: string[] = [],
 ) {
   return buildPrivateVoiceChannelOverwrites(
     guild.id,
     discord.client!.user!.id,
     userIds,
+    visibleOnlyUserIds,
     deniedUserIds,
   )
 }
@@ -370,9 +372,10 @@ async function findOrCreateTeamChannel(
   game: GameModel,
   team: Tf2Team,
   userIds: string[],
+  opposingUserIds: string[],
 ): Promise<VoiceChannel> {
   const name = `${game.number}-${team.toUpperCase()}`
-  const overwrites = permissionOverwrites(ctx, userIds)
+  const overwrites = permissionOverwrites(ctx, userIds, opposingUserIds)
   const existing = ctx.guild.channels.cache.find(
     channel =>
       channel.type === ChannelType.GuildVoice &&
@@ -391,7 +394,7 @@ async function findOrCreateTeamChannel(
       )
       .map(voiceState => voiceState.id)
     await existing.permissionOverwrites.set(
-      permissionOverwrites(ctx, userIds, formerMembers),
+      permissionOverwrites(ctx, userIds, opposingUserIds, formerMembers),
       `Restore private access for game ${game.number} ${team.toUpperCase()} channel`,
     )
     return existing
@@ -513,8 +516,8 @@ async function openUnlocked(game: GameModel): Promise<void> {
   const users = await usersPresentInGuild(ctx, await teamUserIds(game))
 
   const [blu, red] = await Promise.all([
-    findOrCreateTeamChannel(ctx, game, Tf2Team.blu, users[Tf2Team.blu]),
-    findOrCreateTeamChannel(ctx, game, Tf2Team.red, users[Tf2Team.red]),
+    findOrCreateTeamChannel(ctx, game, Tf2Team.blu, users[Tf2Team.blu], users[Tf2Team.red]),
+    findOrCreateTeamChannel(ctx, game, Tf2Team.red, users[Tf2Team.red], users[Tf2Team.blu]),
   ])
 
   const channels = {
@@ -632,7 +635,12 @@ async function syncUnlocked(game: GameModel): Promise<void> {
         )
         .map(voiceState => voiceState.id)
       await channel.permissionOverwrites.set(
-        permissionOverwrites(ctx, entry.userIds, formerMembers),
+        permissionOverwrites(
+          ctx,
+          entry.userIds,
+          entries[index === 0 ? 1 : 0]!.userIds,
+          formerMembers,
+        ),
         `Temporarily lock down team access for game ${game.number}`,
       )
     }),
@@ -670,7 +678,6 @@ async function syncUnlocked(game: GameModel): Promise<void> {
       }
 
       if (
-        !member.permissions.has(PermissionFlagsBits.Administrator) &&
         !entry.userIds.includes(member.id) &&
         member.voice.channelId === channel.id
       ) {
@@ -687,7 +694,7 @@ async function syncUnlocked(game: GameModel): Promise<void> {
         throw new Error(`Discord match voice channel is missing: ${entry.channelId}`)
       }
       return channel.permissionOverwrites.set(
-        permissionOverwrites(ctx, entry.userIds),
+        permissionOverwrites(ctx, entry.userIds, entries[index === 0 ? 1 : 0]!.userIds),
         `Synchronize team access for game ${game.number}`,
       )
     }),
@@ -788,7 +795,7 @@ export async function seatFromLobby(
       if (otherTeamChannel.permissionOverwrites.cache.has(userId)) {
         await otherTeamChannel.permissionOverwrites.edit(
           userId,
-          { ViewChannel: false, Connect: false },
+          { ViewChannel: true, Connect: false },
           { reason: 'Remove a player from their previous team channel' },
         )
       }
