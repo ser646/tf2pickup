@@ -40,6 +40,7 @@ export default routes(async app => {
           body: z
             .looseObject({
               whitelistId: z.string(),
+              useGameserverHostname: z.literal('true').optional(),
               joinGameserverTimeout: z.coerce.number(),
               rejoinGameserverTimeout: z.coerce.number(),
               executeExtraCommands: z.string().transform(value => value.split('\n')),
@@ -75,6 +76,11 @@ export default routes(async app => {
         )
         await Promise.all([
           configuration.set('games.whitelist_id', request.body.whitelistId, actor),
+          configuration.set(
+            'games.use_gameserver_hostname_in_connect_command',
+            request.body.useGameserverHostname === 'true',
+            actor,
+          ),
           configuration.set('games.gamemode_whitelist_ids', gamemodeWhitelistIds, actor),
           configuration.set(
             'games.join_gameserver_timeout',

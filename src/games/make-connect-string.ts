@@ -1,5 +1,6 @@
 import { resolve4 } from 'dns/promises'
 import { isIP } from 'net'
+import { configuration } from '../configuration'
 import { logger } from '../logger'
 
 interface MakeConnectStringProps {
@@ -9,7 +10,11 @@ interface MakeConnectStringProps {
 }
 
 export async function makeConnectString(props: MakeConnectStringProps) {
-  const address = await resolveAddress(props.address)
+  // Keep the hostname in the player-facing command when enabled. RCON continues
+  // to use the internal address and is not affected by this setting.
+  const useHostname = await configuration.get('games.use_gameserver_hostname_in_connect_command')
+  const address = useHostname ? props.address : await resolveAddress(props.address)
+
   let connectString = `connect ${address}:${props.port}`
   if (props.password) {
     connectString += `; password ${props.password}`

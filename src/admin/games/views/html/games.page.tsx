@@ -2,6 +2,7 @@ import { queues } from '../../../../queues'
 import { millisecondsToSeconds } from 'date-fns'
 import { configuration } from '../../../../configuration'
 import { IconMinus, IconPlus } from '../../../../html/components/icons'
+import { Switch } from '../../../../html/components/switch'
 import { LogsTfUploadMethod } from '../../../../shared/types/logs-tf-upload-method'
 import { Admin } from '../../../views/html/admin'
 import { SaveButton } from '../../../views/html/save-button'
@@ -10,6 +11,9 @@ import { GameServerCommandPreview } from './game-server-command-preview'
 
 export async function GamesPage() {
   const whitelistId = await configuration.get('games.whitelist_id')
+  const useGameserverHostname = await configuration.get(
+    'games.use_gameserver_hostname_in_connect_command',
+  )
   const globalWhitelistId = whitelistId
   const gamemodeWhitelistIds = await configuration.get('games.gamemode_whitelist_ids')
   const gamemodeWhitelists = (await queues.gamemodesInUse()).map(gamemode => ({
@@ -29,6 +33,26 @@ export async function GamesPage() {
     <Admin activePage="games">
       <form action="" method="post">
         <div class="admin-panel-set flex flex-col gap-4">
+          <div class="group flex flex-row items-center justify-between">
+            <dl>
+              <dt>
+                <label class="text-zinc-200" for="useGameserverHostname">
+                  Preserve game server hostname in connect command
+                </label>
+              </dt>
+              <dd class="text-sm text-zinc-200">
+                When enabled, players receive the configured hostname (for example,
+                tf2newbie-pickup.myaddr.dev) instead of its resolved IP address. This only
+                affects the player-facing connect command; internal RCON addressing is unchanged.
+              </dd>
+            </dl>
+            <Switch
+              id="useGameserverHostname"
+              name="useGameserverHostname"
+              value="true"
+              checked={useGameserverHostname}
+            />
+          </div>
           <dl>
             <dt>
               <label for="whitelistId">Whitelist ID</label>
