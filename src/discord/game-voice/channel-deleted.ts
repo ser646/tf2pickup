@@ -93,9 +93,7 @@ export async function handleDeletedMatchVoiceChannel(
       .toArray()
     const userIds = [
       ...new Set(
-        linkedPlayers
-          .map(player => player.discordLink?.userId)
-          .filter((id): id is string => !!id),
+        linkedPlayers.map(player => player.discordLink?.userId).filter((id): id is string => !!id),
       ),
     ]
 
