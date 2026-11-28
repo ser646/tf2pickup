@@ -19,17 +19,41 @@ document.addEventListener(
 
     event.preventDefault()
 
-    // Keep the HTTPS channel in its own tab. The custom protocol is launched
-    // from the original tab, so cancelling the app prompt cannot strand the
-    // fallback tab on about:blank.
-    const fallbackTab = window.open(fallbackUrl, '_blank')
+    // Reserve a tab while the click still has user activation. It stays blank
+    // until we know the desktop app did not take over, then becomes the web
+    // fallback. This avoids navigating the fallback tab to the custom scheme.
+    const fallbackTab = window.open('about:blank', '_blank')
     if (!fallbackTab) {
       window.location.assign(fallbackUrl)
       return
     }
 
     fallbackTab.opener = null
+
+    let appWasOpened = false
+    const markAppOpened = () => {
+      if (document.visibilityState === 'hidden') {
+        appWasOpened = true
+      }
+    }
+
+    document.addEventListener('visibilitychange', markAppOpened)
+
+    // Start the app prompt from the original tab first.
     window.location.assign(deepLink)
+
+    // If the user cancels the prompt, or the app is not installed, the
+    // original page remains visible and the reserved tab opens Discord Web.
+    window.setTimeout(() => {
+      document.removeEventListener('visibilitychange', markAppOpened)
+
+      if (appWasOpened || fallbackTab.closed) {
+        fallbackTab.close()
+        return
+      }
+
+      fallbackTab.location.replace(fallbackUrl)
+    }, 1500)
   },
   true,
 )
