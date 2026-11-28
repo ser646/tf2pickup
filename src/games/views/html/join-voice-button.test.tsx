@@ -74,7 +74,7 @@ describe('JoinVoiceButton', () => {
     const root = parse(html)
 
     expect(root.querySelector('a[href="/discord/link"]')?.text).toContain('link Discord')
-    expect(root.querySelector(`a[href="${discordDeepLink}"]`)).toBeNull()
+    expect(root.querySelector(`a[href="${discordUrl}"]`)).toBeNull()
   })
 
   it('opens the Discord desktop app from a new tab after the player has linked Discord', async () => {
@@ -85,11 +85,10 @@ describe('JoinVoiceButton', () => {
 
     const html = await JoinVoiceButton({ game, actor: steamId })
     const root = parse(html)
-    const link = root.querySelector(`a[href="${discordDeepLink}"]`)
+    const link = root.querySelector(`a[href="${discordUrl}"]`)
 
     expect(link?.text).toContain('join voice')
-    expect(link?.getAttribute('target')).toBe('_blank')
-    expect(link?.getAttribute('rel')).toBe('noopener noreferrer')
+    expect(link?.getAttribute('data-discord-deep-link')).toBe(discordDeepLink)
     expect(root.querySelector('a[href="/discord/link"]')).toBeNull()
   })
 
