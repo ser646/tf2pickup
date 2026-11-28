@@ -860,10 +860,7 @@ async function closeUnlocked(game: GameModel): Promise<void> {
       for (const userId of occupants) {
         try {
           const member = await orphanContext.guild.members.fetch(userId)
-          if (
-            member.voice.channelId === channel.id &&
-            !member.permissions.has(PermissionFlagsBits.Administrator)
-          ) {
+          if (member.voice.channelId === channel.id) {
             await member.voice.setChannel(orphanContext.lobby)
           }
         } catch (error) {
@@ -886,11 +883,14 @@ async function closeUnlocked(game: GameModel): Promise<void> {
   const lobbyVoiceChannel = ctx.lobby
   let allChannelsDeleted = true
 
+  const teamChannels: VoiceChannel[] = []
+  const failedMemberReturns = new Set<string>()
+
+  // Resolve and lock both team channels first. Do not delete either channel until
+  // every occupant from both teams has been moved successfully to the shared lobby.
   for (const channelId of [channels.blu, channels.red]) {
     const channel = await fetchChannelOrMissing(guild, channelId)
-    if (!channel) {
-      continue
-    }
+    if (!channel) continue
     if (channel.type !== ChannelType.GuildVoice) {
       allChannelsDeleted = false
       logger.warn(
@@ -899,43 +899,61 @@ async function closeUnlocked(game: GameModel): Promise<void> {
       )
       continue
     }
-
     await ensureBotChannelAccess(ctx, channel)
+    teamChannels.push(channel)
+  }
 
-    const occupants = await lockChannelForCleanup(ctx, channel, game.number)
-    const failedMemberReturns = new Set<string>()
+  if (allChannelsDeleted) {
     await Promise.all(
-      occupants.map(async userId => {
-        try {
-          const member = await guild.members.fetch(userId)
-          if (
-            !member.permissions.has(PermissionFlagsBits.Administrator) &&
-            member.voice.channelId === channel.id
-          ) {
-            await member.voice.setChannel(lobbyVoiceChannel)
-          }
-        } catch (error) {
-          if (guild.voiceStates.cache.get(userId)?.channelId === channel.id) {
-            failedMemberReturns.add(userId)
-          }
-          logger.warn({ error, userId }, 'failed to return player to Discord lobby')
-        }
-      }),
+      teamChannels.map(channel => lockChannelForCleanup(ctx, channel, game.number)),
     )
+
+    for (const channel of teamChannels) {
+      const occupants = [...guild.voiceStates.cache.values()]
+        .filter(state => state.channelId === channel.id && state.id !== client.user!.id)
+        .map(state => state.id)
+      await Promise.all(
+        occupants.map(async userId => {
+          try {
+            const member = await guild.members.fetch(userId)
+            if (member.voice.channelId === channel.id) {
+              await member.voice.setChannel(lobbyVoiceChannel)
+            }
+          } catch (error) {
+            if (guild.voiceStates.cache.get(userId)?.channelId === channel.id) {
+              failedMemberReturns.add(userId)
+            }
+            logger.warn({ error, gameNumber: game.number, userId }, 'failed to return player to Discord lobby')
+          }
+        }),
+      )
+    }
 
     if (failedMemberReturns.size > 0) {
       allChannelsDeleted = false
-      continue
     }
+  }
 
-    try {
-      await channel.delete(`Game ${game.number} ended`)
-    } catch (error) {
-      allChannelsDeleted = false
-      logger.error(
-        { error, gameNumber: game.number, channelId },
-        'failed to delete Discord match channel',
-      )
+  // Deletion is a separate phase: both RED and BLU are now empty before either is removed.
+  if (allChannelsDeleted) {
+    for (const channel of teamChannels) {
+      if (guild.voiceStates.cache.some(state => state.channelId === channel.id)) {
+        allChannelsDeleted = false
+        logger.warn(
+          { gameNumber: game.number, channelId: channel.id },
+          'Discord match channel still has occupants; postponing deletion',
+        )
+        continue
+      }
+      try {
+        await channel.delete(`Game ${game.number} ended`)
+      } catch (error) {
+        allChannelsDeleted = false
+        logger.error(
+          { error, gameNumber: game.number, channelId: channel.id },
+          'failed to delete Discord match channel',
+        )
+      }
     }
   }
 
