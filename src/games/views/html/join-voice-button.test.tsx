@@ -65,6 +65,7 @@ describe('JoinVoiceButton', () => {
     vi.mocked(players.bySteamId).mockResolvedValue({
       mumbleCertificate: undefined,
       discordLink: undefined,
+      preferences: {},
     } as Awaited<ReturnType<typeof players.bySteamId>>)
     vi.mocked(isVerificationEnabled).mockResolvedValue(false)
   })
@@ -81,6 +82,7 @@ describe('JoinVoiceButton', () => {
     vi.mocked(players.bySteamId).mockResolvedValue({
       mumbleCertificate: undefined,
       discordLink: { userId: '123456789012345678', linkedAt: new Date() },
+      preferences: {},
     } as Awaited<ReturnType<typeof players.bySteamId>>)
 
     const html = await JoinVoiceButton({ game, actor: steamId })
@@ -89,6 +91,10 @@ describe('JoinVoiceButton', () => {
 
     expect(link?.text).toContain('join voice')
     expect(link?.getAttribute('data-discord-deep-link')).toBe(discordDeepLink)
+    expect(root.querySelector('[data-discord-voice-dialog]')).not.toBeNull()
+    expect(root.querySelector('[data-discord-voice-choice="app"]')?.text).toContain('Open in desktop app')
+    expect(root.querySelector('[data-discord-voice-choice="browser"]')?.text).toContain('Open in browser')
+    expect(root.querySelector('[data-discord-voice-remember]')).not.toBeNull()
     expect(root.querySelector('a[href="/discord/link"]')).toBeNull()
   })
 
