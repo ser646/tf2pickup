@@ -113,18 +113,18 @@ export async function SkillOnboardingDialog(props: { actor?: User | undefined })
                 : verification.maxLevel >= 4
                   ? 'ETF2L verified: High / Division 1–2 history found. Levels 1–4 are unlocked for every class.'
                   : verification.maxLevel >= 3
-                  ? 'ETF2L verified: Mid history found. Levels 1–3 are unlocked for every class.'
-                  : verification.maxLevel >= 2
-                    ? 'ETF2L verified: Open / Low history found. Levels 1–2 are unlocked for every class.'
-                    : 'ETF2L checked: no qualifying Open / Low or higher 6v6 history found. Only Newbie is available.'}
+                    ? 'ETF2L verified: Mid history found. Levels 1–3 are unlocked for every class.'
+                    : verification.maxLevel >= 2
+                      ? 'ETF2L verified: Open / Low history found. Levels 1–2 are unlocked for every class.'
+                      : 'ETF2L checked: no qualifying Open / Low or higher 6v6 history found. Only Newbie is available.'}
               {verification.highestDivision
                 ? ' Highest qualifying division: ' + verification.highestDivision + '.'
                 : ''}
             </p>
           ) : (
             <p class="text-sm text-zinc-400">
-              Verify your ETF2L 6v6 history to unlock Beginner, Familiar and higher levels. Newbie is
-              always available.
+              Verify your ETF2L 6v6 history to unlock Beginner, Familiar and higher levels. Newbie
+              is always available.
             </p>
           )}
 
@@ -195,14 +195,22 @@ export async function SkillOnboardingDialog(props: { actor?: User | undefined })
                           role="tooltip"
                           class={[
                             'pointer-events-none absolute bottom-full z-50 mb-3 w-64 max-w-[calc(100vw-64px)] rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2.5 text-left text-xs leading-relaxed font-normal text-zinc-200 opacity-0 shadow-xl shadow-black/40 transition duration-150 group-hover:opacity-100',
-                            value === 1 ? 'left-0 translate-x-0' : 'left-1/2 -translate-x-1/2',
+                            value === 1
+                              ? 'left-0 translate-x-0'
+                              : value === 5
+                                ? 'right-0 translate-x-0'
+                                : 'left-1/2 -translate-x-1/2',
                           ]}
                         >
                           {description}
                           <span
                             class={[
                               'absolute top-full border-4 border-transparent border-t-zinc-700',
-                              value === 1 ? 'left-10' : 'left-1/2 -translate-x-1/2',
+                              value === 1
+                                ? 'left-12'
+                                : value === 5
+                                  ? 'right-12'
+                                  : 'left-1/2 -translate-x-1/2',
                             ]}
                           />
                         </span>

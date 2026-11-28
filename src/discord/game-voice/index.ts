@@ -677,10 +677,7 @@ async function syncUnlocked(game: GameModel): Promise<void> {
         throw error
       }
 
-      if (
-        !entry.userIds.includes(member.id) &&
-        member.voice.channelId === channel.id
-      ) {
+      if (!entry.userIds.includes(member.id) && member.voice.channelId === channel.id) {
         // The temporary overwrite set above already blocks this member from rejoining.
         await member.voice.setChannel(ctx.lobby)
       }
@@ -918,13 +915,11 @@ async function closeUnlocked(game: GameModel): Promise<void> {
   }
 
   if (allChannelsDeleted) {
-    await Promise.all(
-      teamChannels.map(channel => lockChannelForCleanup(ctx, channel, game.number)),
-    )
+    await Promise.all(teamChannels.map(channel => lockChannelForCleanup(ctx, channel, game.number)))
 
     for (const channel of teamChannels) {
       const occupants = [...guild.voiceStates.cache.values()]
-        .filter(state => state.channelId === channel.id && state.id !== client.user!.id)
+        .filter(state => state.channelId === channel.id && state.id !== client.user.id)
         .map(state => state.id)
       await Promise.all(
         occupants.map(async userId => {

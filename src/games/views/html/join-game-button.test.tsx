@@ -76,7 +76,10 @@ describe('JoinGameButton', () => {
     })
 
     it('resolves a hostname to an IP for the Steam protocol link', async () => {
-      const game = { ...baseGame, connectString: 'connect tf2newbie-pickup.myaddr.dev:27015; password abc' }
+      const game = {
+        ...baseGame,
+        connectString: 'connect tf2newbie-pickup.myaddr.dev:27015; password abc',
+      }
       const html = await JoinGameButton({ game, actor })
       const link = parse(html).querySelector('.join-game-button')
       expect(link?.getAttribute('href')).toBe('steam://connect/203.0.113.10:27015/abc')

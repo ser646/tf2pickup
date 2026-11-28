@@ -90,14 +90,17 @@ describe('getPlayerSkillEligibility', () => {
     },
   )
 
-  it.each(['Open', 'Low'])('unlocks Beginner after three %s matches in one competition', async division => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response([division, division, division])))
-    await expect(getPlayerSkillEligibility(123)).resolves.toEqual({
-      maxLevel: 2,
-      highestDivision: division,
-      qualifyingMatches: 3,
-    })
-  })
+  it.each(['Open', 'Low'])(
+    'unlocks Beginner after three %s matches in one competition',
+    async division => {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response([division, division, division])))
+      await expect(getPlayerSkillEligibility(123)).resolves.toEqual({
+        maxLevel: 2,
+        highestDivision: division,
+        qualifyingMatches: 3,
+      })
+    },
+  )
 
   it('unlocks Familiar after three Mid matches in one competition', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(['Mid', 'Mid', 'Mid'])))

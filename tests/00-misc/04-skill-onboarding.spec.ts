@@ -24,19 +24,22 @@ async function setNewcomerEtf2lVerification(maxLevel: 1 | 2 | 3 | 4 | 5, highest
   const client = new MongoClient(process.env.MONGODB_URI!)
   try {
     await client.connect()
-    await client.db().collection('players').updateOne(
-      { steamId: newcomer.steamId },
-      {
-        $set: {
-          etf2lSkillVerification: {
-            checkedAt: new Date(),
-            maxLevel,
-            highestDivision,
-            qualifyingMatches: 3,
+    await client
+      .db()
+      .collection('players')
+      .updateOne(
+        { steamId: newcomer.steamId },
+        {
+          $set: {
+            etf2lSkillVerification: {
+              checkedAt: new Date(),
+              maxLevel,
+              highestDivision,
+              qualifyingMatches: 3,
+            },
           },
         },
-      },
-    )
+      )
   } finally {
     await client.close()
   }
@@ -168,7 +171,9 @@ test('new players can choose class skills and cannot bypass ETF2L level limits @
   const scoutGroup = dialog.getByRole('group', { name: 'Scout' })
   await expect(scoutGroup.locator('[data-skill-error]')).toBeVisible()
   await expect(dialog.locator('[data-skill-validation-summary]')).toBeVisible()
-  await expect(dialog.getByRole('group', { name: 'Soldier' }).locator('[data-skill-error]')).toBeHidden()
+  await expect(
+    dialog.getByRole('group', { name: 'Soldier' }).locator('[data-skill-error]'),
+  ).toBeHidden()
 
   const choices = [
     ['Scout', 'Beginner'],
@@ -181,6 +186,17 @@ test('new players can choose class skills and cannot bypass ETF2L level limits @
     const classGroup = dialog.getByRole('group', { name: className })
     const skill = classGroup.getByText(label, { exact: true })
     if (className === 'Scout') {
+      const newbie = classGroup.getByText('Newbie', { exact: true })
+      await newbie.hover()
+      const newbieTooltipBounds = await dialog.locator('#skill-tooltip-scout-1').boundingBox()
+      const dialogBounds = await dialog.boundingBox()
+      expect(newbieTooltipBounds).not.toBeNull()
+      expect(dialogBounds).not.toBeNull()
+      expect(newbieTooltipBounds!.x).toBeGreaterThanOrEqual(dialogBounds!.x)
+      expect(newbieTooltipBounds!.x + newbieTooltipBounds!.width).toBeLessThanOrEqual(
+        dialogBounds!.x + dialogBounds!.width,
+      )
+
       const tooltip = dialog.locator('#skill-tooltip-scout-2')
       await skill.hover()
       await expect(tooltip).toHaveCSS('opacity', '1')

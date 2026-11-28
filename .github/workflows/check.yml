@@ -24,23 +24,6 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: pnpm/action-setup@v6.1.1
       - run: pnpm install
-      - run: |
-          pnpm exec prettier --write \
-            src/discord/game-voice/index.ts \
-            src/discord/game-voice/permission-overwrites.ts \
-            src/etf2l/get-player-skill-eligibility.test.ts \
-            src/games/connect-string-to-link.ts \
-            src/games/views/html/join-game-button.test.tsx \
-            src/players/views/html/skill-onboarding-dialog.tsx \
-            tests/00-misc/04-skill-onboarding.spec.ts
-          git diff --color=never -- \
-            src/discord/game-voice/index.ts \
-            src/discord/game-voice/permission-overwrites.ts \
-            src/etf2l/get-player-skill-eligibility.test.ts \
-            src/games/connect-string-to-link.ts \
-            src/games/views/html/join-game-button.test.tsx \
-            src/players/views/html/skill-onboarding-dialog.tsx \
-            tests/00-misc/04-skill-onboarding.spec.ts
       - run: pnpm lint
 
   xss-scan:

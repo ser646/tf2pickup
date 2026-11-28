@@ -44,10 +44,7 @@ export function buildPrivateVoiceChannelOverwrites(
         allow: playerPermissions,
       })),
     ...[...visibleOnlyUsers]
-      .filter(
-        userId =>
-          userId !== botUserId && !allowedUsers.has(userId) && !deniedUsers.has(userId),
-      )
+      .filter(userId => userId !== botUserId && !allowedUsers.has(userId) && !deniedUsers.has(userId))
       .map((userId): OverwriteResolvable => ({
         id: userId,
         type: OverwriteType.Member,

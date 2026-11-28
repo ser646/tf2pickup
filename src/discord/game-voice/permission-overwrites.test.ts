@@ -55,6 +55,7 @@ describe('buildPrivateVoiceChannelOverwrites', () => {
       guildId,
       botUserId,
       ['current-player'],
+      [],
       ['former-player', 'current-player', botUserId],
     )
 
@@ -69,6 +70,21 @@ describe('buildPrivateVoiceChannelOverwrites', () => {
     expect(overwriteFor(overwrites, botUserId)?.deny).toBeUndefined()
     expect(overwrites.filter(overwrite => overwrite.id === 'current-player')).toHaveLength(1)
     expect(overwrites.filter(overwrite => overwrite.id === botUserId)).toHaveLength(1)
+  })
+
+  it('lets opposing team members view the channel without connecting', () => {
+    const overwrites = buildPrivateVoiceChannelOverwrites(
+      guildId,
+      botUserId,
+      ['blu-player'],
+      ['red-player'],
+    )
+
+    expect(overwriteFor(overwrites, 'red-player')).toMatchObject({
+      type: OverwriteType.Member,
+      allow: [PermissionFlagsBits.ViewChannel],
+      deny: [PermissionFlagsBits.Connect],
+    })
   })
 
   it('deduplicates users and excludes the bot from player-level grants', () => {
