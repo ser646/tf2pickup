@@ -11,6 +11,7 @@ import { Gamemode } from '../../../shared/types/gamemode'
 import { Tf2ClassName } from '../../../shared/types/tf2-class-name'
 import { queuePage } from '../../../queues/page'
 import { SkillOnboardingDialog } from '../../../players/views/html/skill-onboarding-dialog'
+import { configuration } from '../../../configuration'
 
 // eslint-disable-next-line @typescript-eslint/require-await
 export default routes(async app => {
@@ -95,7 +96,10 @@ export default routes(async app => {
             { slots: 'all', captainPool: true },
             { players: [request.params.steamId] },
           )
-          if (request.query.gamemode === Gamemode.sixes) {
+          if (
+            request.query.gamemode === Gamemode.sixes &&
+            (await configuration.get('players.skill_onboarding_enabled'))
+          ) {
             await reply.html(SkillOnboardingDialog({ actor: request.user }))
             return
           }
