@@ -854,25 +854,32 @@ async function closeUnlocked(game: GameModel): Promise<void> {
         channel.parentId === orphanContext.category.id &&
         orphanNames.has(channel.name),
     )
+    // Lock both orphaned team channels, then move every occupant before deleting either.
+    await Promise.all(orphanChannels.map(channel => ensureBotChannelAccess(orphanContext, channel)))
+    const occupantsByChannel = await Promise.all(
+      orphanChannels.map(channel => lockChannelForCleanup(orphanContext, channel, game.number)),
+    )
+    for (const [index, channel] of orphanChannels.entries()) {
+      await Promise.all(
+        occupantsByChannel[index]!.map(async userId => {
+          try {
+            const member = await orphanContext.guild.members.fetch(userId)
+            if (member.voice.channelId === channel.id) {
+              await member.voice.setChannel(orphanContext.lobby)
+            }
+          } catch (error) {
+            if (orphanContext.guild.voiceStates.cache.get(userId)?.channelId === channel.id) {
+              throw error
+            }
+            logger.warn(
+              { error, gameNumber: game.number, userId },
+              'failed to return a player from an orphaned Discord channel',
+            )
+          }
+        }),
+      )
+    }
     for (const channel of orphanChannels) {
-      await ensureBotChannelAccess(orphanContext, channel)
-      const occupants = await lockChannelForCleanup(orphanContext, channel, game.number)
-      for (const userId of occupants) {
-        try {
-          const member = await orphanContext.guild.members.fetch(userId)
-          if (member.voice.channelId === channel.id) {
-            await member.voice.setChannel(orphanContext.lobby)
-          }
-        } catch (error) {
-          if (orphanContext.guild.voiceStates.cache.get(userId)?.channelId === channel.id) {
-            throw error
-          }
-          logger.warn(
-            { error, gameNumber: game.number, userId },
-            'failed to return a player from an orphaned Discord channel',
-          )
-        }
-      }
       await channel.delete(`Remove orphaned voice channel for ended game ${game.number}`)
     }
     return
