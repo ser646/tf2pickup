@@ -68,11 +68,10 @@ export default fp(
       if (!('guild' in channel)) return
 
       void handleDeletedMatchVoiceChannel(channel.guild.id, channel.id).catch((error: unknown) => {
-          logger.warn(
-            { error, guildId: channel.guild.id, channelId: channel.id },
-            'failed to return players to the Discord lobby after a match channel was deleted',
-          )
-        },
+        logger.warn(
+          { error, guildId: channel.guild.id, channelId: channel.id },
+          'failed to return players to the Discord lobby after a match channel was deleted',
+        )
       })
     })
 
