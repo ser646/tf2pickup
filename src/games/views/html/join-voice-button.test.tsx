@@ -45,12 +45,12 @@ const game = {
 }
 
 describe('toDiscordDeepLink()', () => {
-  it.each([
-    'https://discord.com/channels/100/200',
-    'https://discordapp.com/channels/100/200/300',
-  ])('converts %s to a desktop app deep link', url => {
-    expect(toDiscordDeepLink(url)).toBe(discordDeepLink)
-  })
+  it.each(['https://discord.com/channels/100/200', 'https://discordapp.com/channels/100/200/300'])(
+    'converts %s to a desktop app deep link',
+    url => {
+      expect(toDiscordDeepLink(url)).toBe(discordDeepLink)
+    },
+  )
 
   it('leaves unrelated URLs unchanged', () => {
     expect(toDiscordDeepLink('https://example.com/channels/100/200')).toBe(
@@ -92,12 +92,12 @@ describe('JoinVoiceButton', () => {
     expect(link?.text).toContain('join voice')
     expect(link?.getAttribute('data-discord-deep-link')).toBe(discordDeepLink)
     expect(root.querySelector('[data-discord-voice-dialog]')).not.toBeNull()
-    expect(
-      root.querySelector('[data-discord-voice-choice="app"]')?.text,
-    ).toContain('Open in desktop app')
-    expect(
-      root.querySelector('[data-discord-voice-choice="browser"]')?.text,
-    ).toContain('Open in browser')
+    expect(root.querySelector('[data-discord-voice-choice="app"]')?.text).toContain(
+      'Open in desktop app',
+    )
+    expect(root.querySelector('[data-discord-voice-choice="browser"]')?.text).toContain(
+      'Open in browser',
+    )
     expect(root.querySelector('[data-discord-voice-remember]')).not.toBeNull()
     expect(root.querySelector('a[href="/discord/link"]')).toBeNull()
   })

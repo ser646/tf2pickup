@@ -131,11 +131,7 @@ async function JoinVoiceButtonContent(props: {
             </button>
           </div>
           <label class="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              data-discord-voice-remember
-              class="accent-crimson-600"
-            />
+            <input type="checkbox" data-discord-voice-remember class="accent-crimson-600" />
             Remember my choice
           </label>
         </div>
