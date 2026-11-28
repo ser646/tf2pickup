@@ -141,4 +141,11 @@ export const queuePresets: QueuePreset[] = [
     launchMode: 'auto',
     maps: ultitrioMaps,
   },
+  {
+    slug: 'auto-1v1',
+    name: '1v1',
+    gamemode: Gamemode.onevone,
+    launchMode: 'auto',
+    maps: [],
+  },
 ]
