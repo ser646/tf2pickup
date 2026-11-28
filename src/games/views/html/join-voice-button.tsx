@@ -54,6 +54,8 @@ async function JoinVoiceButtonContent(props: {
     )
   }
 
+  const isDiscord = voiceServerType === VoiceServerType.discord
+  const voiceUrl = isDiscord ? toDiscordDeepLink(slot.voiceServerUrl) : slot.voiceServerUrl
   const needsVerification =
     voiceServerType === VoiceServerType.mumble &&
     !player.mumbleCertificate &&
@@ -62,7 +64,9 @@ async function JoinVoiceButtonContent(props: {
   return (
     <>
       <a
-        href={slot.voiceServerUrl}
+        href={voiceUrl}
+        target={isDiscord ? '_blank' : undefined}
+        rel={isDiscord ? 'noopener noreferrer' : undefined}
         class="button"
         hx-boost="false"
         data-umami-event="join-voice"
@@ -83,6 +87,11 @@ async function JoinVoiceButtonContent(props: {
       )}
     </>
   )
+}
+
+export function toDiscordDeepLink(url: string): string {
+  const match = url.match(/^https:\/\/(?:discord\.com|discordapp\.com)\/channels\/(\d+)\/(\d+)(?:\/.*)?$/)
+  return match ? `discord://-/channels/${match[1]}/${match[2]}` : url
 }
 
 function getPlayerSlot(game: Pick<GameModel, 'slots'>, actor?: SteamId64) {
