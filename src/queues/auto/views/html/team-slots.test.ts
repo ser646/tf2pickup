@@ -44,6 +44,14 @@ describe('teamSlots()', () => {
     ])
   })
 
+  it('splits 1v1 into one player per team', () => {
+    const slots = [slot(0, Tf2ClassName.scout), slot(1, Tf2ClassName.scout)]
+    expect(teamSlots(Gamemode.onevone, slots).map(team => team.map(s => s.id))).toEqual([
+      [0],
+      [1],
+    ])
+  })
+
   it('returns no teams for 6v6', () => {
     expect(teamSlots(Gamemode.sixes, [])).toEqual([])
   })
