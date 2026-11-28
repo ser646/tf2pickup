@@ -55,14 +55,17 @@ test('new players can choose class skills and cannot bypass ETF2L level limits @
     await expect(classGroup.getByRole('radio', { name: 'Advanced' })).toBeDisabled()
   }
 
-  const bypass = await page.request.post('/players/' + newcomer.steamId + '/skill-onboarding', {
-    form: {
-      skill_scout: '4',
-      skill_soldier: '1',
-      skill_demoman: '1',
-      skill_medic: '1',
+  const bypass = await page.request.post(
+    `/players/${newcomer.steamId}/skill-onboarding`,
+    {
+      form: {
+        skill_scout: '4',
+        skill_soldier: '1',
+        skill_demoman: '1',
+        skill_medic: '1',
+      },
     },
-  })
+  )
   expect(bypass.status()).toBe(403)
 
   const choices = [
