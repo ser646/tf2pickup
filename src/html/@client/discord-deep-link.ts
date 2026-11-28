@@ -62,7 +62,8 @@ document.addEventListener('click', event => {
 
   const remember = dialog.querySelector<HTMLInputElement>('[data-discord-voice-remember]')
   const shouldRemember = remember?.checked ?? false
-  const browserWindow = shouldRemember && mode === 'browser' ? window.open('about:blank', '_blank') : null
+  const browserWindow =
+    shouldRemember && mode === 'browser' ? window.open('about:blank', '_blank') : null
   if (browserWindow) browserWindow.opener = null
 
   const open = () => {
