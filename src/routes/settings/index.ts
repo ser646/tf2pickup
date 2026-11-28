@@ -1,7 +1,6 @@
 import { PlayerSettingsPage } from '../../players/views/html/player-settings.page'
 import { z } from 'zod'
 import { players } from '../../players'
-import type { PlayerPreferences } from '../../database/models/player.model'
 import { routes } from '../../utils/routes'
 
 const discordVoiceLaunchMode = z.enum(['app', 'browser'])
@@ -35,19 +34,23 @@ export default routes(async app => {
         },
       },
       async (req, reply) => {
-        const player = await players.bySteamId(req.user!.player.steamId, ['steamId'])
-        const preferences: PlayerPreferences = {
-          soundVolume: req.body.soundVolume,
-        }
-        if (req.body.rememberDiscordVoiceLaunchChoice) {
-          preferences.discordVoiceLaunchMode = req.body.discordVoiceLaunchMode ?? 'app'
-          await players.update(player.steamId, { $set: { preferences } })
-        } else {
-          await players.update(player.steamId, {
-            $set: { 'preferences.soundVolume': req.body.soundVolume },
-            $unset: { 'preferences.discordVoiceLaunchMode': 1 },
-          })
-        }
+        const rememberDiscordVoiceLaunchChoice =
+          req.body.rememberDiscordVoiceLaunchChoice === 'true'
+
+        await players.update(req.user!.player.steamId, {
+          $set: {
+            'preferences.soundVolume': req.body.soundVolume,
+            ...(rememberDiscordVoiceLaunchChoice
+              ? {
+                  'preferences.discordVoiceLaunchMode':
+                    req.body.discordVoiceLaunchMode ?? 'app',
+                }
+              : {}),
+          },
+          ...(!rememberDiscordVoiceLaunchChoice
+            ? { $unset: { 'preferences.discordVoiceLaunchMode': 1 } }
+            : {}),
+        })
         req.flash('success', 'Settings saved')
         await reply.redirect('/settings')
       },
