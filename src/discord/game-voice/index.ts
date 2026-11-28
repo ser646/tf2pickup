@@ -20,6 +20,7 @@ import { VoiceServerType } from '../../shared/types/voice-server-type'
 import { tasks } from '../../tasks'
 import { discord } from '../index'
 import { buildPrivateVoiceChannelOverwrites } from './permission-overwrites'
+import { isVoiceSeatingState, voiceSeatingStates } from './voice-seating'
 
 interface VoiceSetup {
   guildId: string
@@ -481,7 +482,7 @@ async function updateSlotVoiceUrls(
 }
 
 async function seatGamePlayers(ctx: VoiceContext, game: GameModel, users: TeamUserIds) {
-  if (game.state !== GameState.started) {
+  if (!isVoiceSeatingState(game.state)) {
     return
   }
 
@@ -725,20 +726,20 @@ export async function seatFromLobby(
   let game = player.activeGame
     ? await collections.games.findOne({ number: player.activeGame })
     : null
-  if (game?.state !== GameState.started) {
+  if (!game || !isVoiceSeatingState(game.state)) {
     game = await collections.games.findOne({
-      state: GameState.started,
+      state: { $in: voiceSeatingStates },
       'slots.player': player.steamId,
     })
   }
-  if (game?.state !== GameState.started || !game.discordVoiceChannels) {
+  if (!game || !isVoiceSeatingState(game.state) || !game.discordVoiceChannels) {
     return
   }
 
   try {
     await runForGame(game.number, async () => {
       const latest = await collections.games.findOne({ number: game.number })
-      if (latest?.state !== GameState.started || !latest.discordVoiceChannels) {
+      if (!latest || !isVoiceSeatingState(latest.state) || !latest.discordVoiceChannels) {
         return
       }
 
