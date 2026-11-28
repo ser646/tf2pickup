@@ -15,8 +15,11 @@ export enum PlayerRole {
   admin = 'admin',
 }
 
+export type DiscordVoiceLaunchMode = 'app' | 'browser'
+
 export interface PlayerPreferences {
   soundVolume?: number
+  discordVoiceLaunchMode?: DiscordVoiceLaunchMode
 }
 
 export interface PlayerBan {

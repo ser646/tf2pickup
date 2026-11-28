@@ -1,59 +1,77 @@
+const preferenceEndpoint = '/settings/discord-voice-preference'
+
+function launchDiscord(mode: 'app' | 'browser', deepLink: string, browserUrl: string) {
+  window.location.assign(mode === 'app' ? deepLink : browserUrl)
+}
+
 document.addEventListener(
   'click',
   event => {
     const target = event.target
-    if (!(target instanceof Element)) {
-      return
-    }
+    if (!(target instanceof Element)) return
 
-    const link = target.closest<HTMLAnchorElement>('[data-discord-deep-link]')
-    if (!link) {
-      return
-    }
+    const link = target.closest<HTMLAnchorElement>('[data-discord-voice-launch]')
+    if (!link) return
 
-    const deepLink = link.dataset.discordDeepLink
-    const fallbackUrl = link.href
-    if (!deepLink || !fallbackUrl) {
-      return
-    }
+    const deepLink = link.dataset['discordDeepLink']
+    const browserUrl = link.href
+    if (!deepLink || !browserUrl) return
 
     event.preventDefault()
 
-    // Reserve a tab while the click still has user activation. It stays blank
-    // until we know the desktop app did not take over, then becomes the web
-    // fallback. This avoids navigating the fallback tab to the custom scheme.
-    const fallbackTab = window.open('about:blank', '_blank')
-    if (!fallbackTab) {
-      window.location.assign(fallbackUrl)
+    const preference = link.dataset['discordVoicePreference']
+    if (preference === 'app' || preference === 'browser') {
+      launchDiscord(preference, deepLink, browserUrl)
       return
     }
 
-    fallbackTab.opener = null
-
-    let appWasOpened = false
-    const markAppOpened = () => {
-      if (document.visibilityState === 'hidden') {
-        appWasOpened = true
-      }
+    const dialogId = link.dataset['discordVoiceDialog']
+    const dialog = dialogId ? document.getElementById(dialogId) : null
+    if (dialog instanceof HTMLDialogElement && !dialog.open) {
+      dialog.showModal()
     }
-
-    document.addEventListener('visibilitychange', markAppOpened)
-
-    // Start the app prompt from the original tab first.
-    window.location.assign(deepLink)
-
-    // If the user cancels the prompt, or the app is not installed, the
-    // original page remains visible and the reserved tab opens Discord Web.
-    window.setTimeout(() => {
-      document.removeEventListener('visibilitychange', markAppOpened)
-
-      if (appWasOpened || fallbackTab.closed) {
-        fallbackTab.close()
-        return
-      }
-
-      fallbackTab.location.replace(fallbackUrl)
-    }, 1500)
   },
   true,
 )
+
+document.addEventListener('click', event => {
+  const target = event.target
+  if (!(target instanceof Element)) return
+
+  const choice = target.closest<HTMLButtonElement>('[data-discord-voice-choice]')
+  if (!choice) return
+
+  const dialog = choice.closest<HTMLDialogElement>('[data-discord-voice-dialog]')
+  const link = dialog?.previousElementSibling
+  if (!dialog || !(link instanceof HTMLAnchorElement)) return
+
+  const mode = choice.dataset['discordVoiceChoice']
+  const deepLink = link.dataset['discordDeepLink']
+  const browserUrl = link.href
+  if ((mode !== 'app' && mode !== 'browser') || !deepLink || !browserUrl) return
+
+  const remember = dialog.querySelector<HTMLInputElement>('[data-discord-voice-remember]')
+  const shouldRemember = remember?.checked ?? false
+
+  const open = () => {
+    dialog.close()
+    launchDiscord(mode, deepLink, browserUrl)
+  }
+
+  if (!shouldRemember) {
+    open()
+    return
+  }
+
+  choice.disabled = true
+  void fetch(preferenceEndpoint, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ mode }),
+  })
+    .catch(() => undefined)
+    .finally(() => {
+      choice.disabled = false
+      open()
+    })
+})
