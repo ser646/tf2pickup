@@ -44,7 +44,10 @@ export function buildPrivateVoiceChannelOverwrites(
         allow: playerPermissions,
       })),
     ...[...visibleOnlyUsers]
-      .filter(userId => userId !== botUserId && !allowedUsers.has(userId) && !deniedUsers.has(userId))
+      .filter(
+        userId =>
+          userId !== botUserId && !allowedUsers.has(userId) && !deniedUsers.has(userId),
+      )
       .map((userId): OverwriteResolvable => ({
         id: userId,
         type: OverwriteType.Member,
@@ -52,7 +55,10 @@ export function buildPrivateVoiceChannelOverwrites(
         deny: [PermissionFlagsBits.Connect],
       })),
     ...[...deniedUsers]
-      .filter(userId => userId !== botUserId && !allowedUsers.has(userId) && !visibleOnlyUsers.has(userId))
+      .filter(
+        userId =>
+          userId !== botUserId && !allowedUsers.has(userId) && !visibleOnlyUsers.has(userId),
+      )
       .map((userId): OverwriteResolvable => ({
         id: userId,
         type: OverwriteType.Member,
@@ -62,7 +68,8 @@ export function buildPrivateVoiceChannelOverwrites(
 
   if (overwrites.length > 100) {
     throw new Error(
-      'Too many linked players or stale member permissions to create private match voice channels (Discord allows at most 100 permission overwrites per channel)',
+      'Too many linked players or stale member permissions to create private match voice channels ' +
+        '(Discord allows at most 100 permission overwrites per channel)',
     )
   }
 

@@ -84,7 +84,7 @@ export async function SkillOnboardingDialog(props: { actor?: User | undefined })
   }
 
   const verification = player.etf2lSkillVerification
-  const maxLevel = verification?.maxLevel ?? 3
+  const maxLevel = verification?.maxLevel ?? 1
   const classes = gamemodeConfigs[Gamemode.sixes].classes
   const id = 'skill-onboarding-dialog'
 
@@ -112,20 +112,42 @@ export async function SkillOnboardingDialog(props: { actor?: User | undefined })
                 ? 'ETF2L verified: Premiership history found. Levels 1–5 are unlocked for every class.'
                 : verification.maxLevel >= 4
                   ? 'ETF2L verified: High / Division 1–2 history found. Levels 1–4 are unlocked for every class.'
-                  : 'ETF2L checked: no qualifying High or Premiership history found. Levels 1–3 are available for every class.'}
+                  : verification.maxLevel >= 3
+                  ? 'ETF2L verified: Mid history found. Levels 1–3 are unlocked for every class.'
+                  : verification.maxLevel >= 2
+                    ? 'ETF2L verified: Open / Low history found. Levels 1–2 are unlocked for every class.'
+                    : 'ETF2L checked: no qualifying Open / Low or higher 6v6 history found. Only Newbie is available.'}
               {verification.highestDivision
                 ? ' Highest qualifying division: ' + verification.highestDivision + '.'
                 : ''}
             </p>
           ) : (
             <p class="text-sm text-zinc-400">
-              Levels 1–3 are available for every class. Higher levels are unlocked for players with
-              qualifying ETF2L history.
+              Verify your ETF2L 6v6 history to unlock Beginner, Familiar and higher levels. Newbie is always available.
             </p>
+          )}
+
+          {!verification && (
+            <form
+              hx-post={'/players/' + actor.player.steamId + '/skill-onboarding/verify'}
+              hx-target={'#' + id}
+              hx-swap="outerHTML"
+            >
+              <button type="submit" class="button" data-variant="secondary">
+                Verify ETF2L history
+              </button>
+            </form>
           )}
 
           <form action={'/players/' + actor.player.steamId + '/skill-onboarding'} method="post">
             <div class="flex flex-col gap-5">
+              <p
+                class="hidden rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300"
+                data-skill-validation-summary
+                role="alert"
+              >
+                Choose one skill level for every class before saving.
+              </p>
               {classes.map(({ name }) => (
                 <fieldset
                   class="rounded-md border border-zinc-700 p-4"
@@ -168,11 +190,16 @@ export async function SkillOnboardingDialog(props: { actor?: User | undefined })
                           role="tooltip"
                           class={[
                             'pointer-events-none absolute bottom-full z-50 mb-3 w-64 max-w-[calc(100vw-64px)] rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2.5 text-left text-xs leading-relaxed font-normal text-zinc-200 opacity-0 shadow-xl shadow-black/40 transition duration-150 group-hover:opacity-100',
-                            'left-1/2 -translate-x-1/2',
+                            value === 1 ? 'left-0 translate-x-0' : 'left-1/2 -translate-x-1/2',
                           ]}
                         >
                           {description}
-                          <span class="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-zinc-700" />
+                          <span
+                            class={[
+                              "absolute top-full border-4 border-transparent border-t-zinc-700",
+                              value === 1 ? "left-10" : "left-1/2 -translate-x-1/2",
+                            ]}
+                          />
                         </span>
                       </label>
                     ))}
@@ -200,8 +227,11 @@ export async function SkillOnboardingDialog(props: { actor?: User | undefined })
 
         const form = dialog?.querySelector('form');
         form?.addEventListener('submit', event => {
-          const fieldsets = [...form.querySelectorAll<HTMLFieldSetElement>('[data-skill-fieldset]')];
+          const fieldsets = [...form.querySelectorAll('[data-skill-fieldset]')];
           const missing = fieldsets.filter(fieldset => !fieldset.querySelector('input[type="radio"]:checked'));
+
+          const summary = form.querySelector('[data-skill-validation-summary]');
+          if (summary) summary.classList.toggle('hidden', missing.length === 0);
 
           for (const fieldset of fieldsets) {
             const error = fieldset.querySelector('[data-skill-error]');
@@ -224,6 +254,9 @@ export async function SkillOnboardingDialog(props: { actor?: User | undefined })
           const error = fieldset.querySelector('[data-skill-error]');
           if (error) error.classList.add('hidden');
           fieldset.classList.remove('border-red-500');
+          const missing = [...form.querySelectorAll('[data-skill-fieldset]')].some(group => !group.querySelector('input[type="radio"]:checked'));
+          const summary = form.querySelector('[data-skill-validation-summary]');
+          if (summary) summary.classList.toggle('hidden', !missing);
         });
       `}</script>
     </>

@@ -937,7 +937,10 @@ async function closeUnlocked(game: GameModel): Promise<void> {
             if (guild.voiceStates.cache.get(userId)?.channelId === channel.id) {
               failedMemberReturns.add(userId)
             }
-            logger.warn({ error, gameNumber: game.number, userId }, 'failed to return player to Discord lobby')
+            logger.warn(
+              { error, gameNumber: game.number, userId },
+              'failed to return player to Discord lobby',
+            )
           }
         }),
       )

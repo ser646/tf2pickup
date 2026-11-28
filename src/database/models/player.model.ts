@@ -78,7 +78,7 @@ export type PlayerEloByGamemode = Partial<Record<Gamemode, PlayerElo>>
 
 export interface Etf2lSkillVerification {
   checkedAt: Date
-  maxLevel: 3 | 4 | 5
+  maxLevel: 1 | 2 | 3 | 4 | 5
   highestDivision?: string
   qualifyingMatches: number
 }

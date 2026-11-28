@@ -51,7 +51,7 @@ async function JoinGameButtonContent(props: {
       return <></>
     }
     const connectString = (slot ? props.game.connectString : props.game.stvConnectString) ?? ''
-    connectLink = connectStringToLink(connectString)
+    connectLink = await connectStringToLink(connectString)
     btnContent = slot ? <JoinAsPlayer slot={slot} /> : <JoinAsSpectator />
   }
 

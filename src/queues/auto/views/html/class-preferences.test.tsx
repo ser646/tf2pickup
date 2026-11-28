@@ -157,7 +157,8 @@ describe('ClassPreferences', () => {
         }),
       ),
     )
-    expect(primaryClassHtml.querySelector('input[value="soldier"][disabled]')).not.toBeNull()
+    expect(primaryClassHtml.querySelector('input[value="soldier"][checked]')).not.toBeNull()
+    expect(primaryClassHtml.querySelector('input[value="soldier"][disabled]')).toBeNull()
   })
 
   it('renders the original heading unchanged for signed-out viewers', () => {

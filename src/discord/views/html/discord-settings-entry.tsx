@@ -118,7 +118,7 @@ export async function DiscordSettingsEntry(props: { steamId: SteamId64 }) {
             </div>
           </dialog>
           <div class="mt-5 border-t border-zinc-700 pt-4">
-            <p class="mb-2 font-semibold">Use this command in our Discord server</p>
+            <p class="mb-2 font-semibold">Use this command in our Discord server:</p>
             <div class="rounded-lg border border-zinc-700 bg-[#2b2d31] p-3">
               <code class="font-mono text-base break-all text-white" safe>
                 /link code:{generatedCode}

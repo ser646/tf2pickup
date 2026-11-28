@@ -22,7 +22,7 @@ const matchesResponseSchema = z.object({
 })
 
 export interface Etf2lSkillEligibility {
-  maxLevel: 3 | 4 | 5
+  maxLevel: 1 | 2 | 3 | 4 | 5
   highestDivision?: string
   qualifyingMatches: number
 }
@@ -71,29 +71,26 @@ export async function getPlayerSkillEligibility(playerId: number): Promise<Etf2l
   }
 
   const qualifying = [...counts.values()].filter(item => item.count >= minimumMatches)
-  const premiership = qualifying
-    .filter(item => /^premiership$/i.test(item.division))
-    .sort((a, b) => b.count - a.count)[0]
+  const eligible = qualifying
+    .map(item => ({ ...item, level: levelForDivision(item.division) }))
+    .filter((item): item is typeof item & { level: 2 | 3 | 4 | 5 } => item.level !== undefined)
+    .sort((a, b) => b.level - a.level || b.count - a.count)
 
-  if (premiership) {
-    return {
-      maxLevel: 5,
-      highestDivision: premiership.division,
-      qualifyingMatches: premiership.count,
-    }
-  }
+  const highest = eligible[0]
+  return highest
+    ? {
+        maxLevel: highest.level,
+        highestDivision: highest.division,
+        qualifyingMatches: highest.count,
+      }
+    : { maxLevel: 1, qualifyingMatches: 0 }
+}
 
-  const high = qualifying
-    .filter(item => /^(high|division\s*[12][a-z]?)$/i.test(item.division.trim()))
-    .sort((a, b) => b.count - a.count)[0]
-
-  if (high) {
-    return {
-      maxLevel: 4,
-      highestDivision: high.division,
-      qualifyingMatches: high.count,
-    }
-  }
-
-  return { maxLevel: 3, qualifyingMatches: 0 }
+function levelForDivision(division: string): 2 | 3 | 4 | 5 | undefined {
+  const normalized = division.trim().toLowerCase()
+  if (/^premiership$/.test(normalized)) return 5
+  if (/^(high|division\s*[12][a-z]?)$/.test(normalized)) return 4
+  if (/^mid(?:\s|$)/.test(normalized)) return 3
+  if (/^(open|low)(?:\s|$)/.test(normalized)) return 2
+  return undefined
 }

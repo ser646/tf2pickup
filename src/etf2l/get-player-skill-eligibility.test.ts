@@ -51,7 +51,7 @@ describe('getPlayerSkillEligibility', () => {
   it('does not unlock higher levels with fewer than three qualifying matches', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(['Division 2', 'Division 2'])))
     await expect(getPlayerSkillEligibility(123)).resolves.toEqual({
-      maxLevel: 3,
+      maxLevel: 1,
       qualifyingMatches: 0,
     })
   })
@@ -62,7 +62,7 @@ describe('getPlayerSkillEligibility', () => {
       vi.fn().mockResolvedValue(response(['Division 1', 'Division 2', 'Division 2'])),
     )
     await expect(getPlayerSkillEligibility(123)).resolves.toEqual({
-      maxLevel: 3,
+      maxLevel: 1,
       qualifyingMatches: 0,
     })
   })
@@ -73,7 +73,7 @@ describe('getPlayerSkillEligibility', () => {
       vi.fn().mockResolvedValue(response(['Division 1', 'Division 1', 'Division 1'], [53, 53, 54])),
     )
     await expect(getPlayerSkillEligibility(123)).resolves.toEqual({
-      maxLevel: 3,
+      maxLevel: 1,
       qualifyingMatches: 0,
     })
   })
@@ -89,6 +89,24 @@ describe('getPlayerSkillEligibility', () => {
       })
     },
   )
+
+  it.each(['Open', 'Low'])('unlocks Beginner after three %s matches in one competition', async division => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response([division, division, division])))
+    await expect(getPlayerSkillEligibility(123)).resolves.toEqual({
+      maxLevel: 2,
+      highestDivision: division,
+      qualifyingMatches: 3,
+    })
+  })
+
+  it('unlocks Familiar after three Mid matches in one competition', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(['Mid', 'Mid', 'Mid'])))
+    await expect(getPlayerSkillEligibility(123)).resolves.toEqual({
+      maxLevel: 3,
+      highestDivision: 'Mid',
+      qualifyingMatches: 3,
+    })
+  })
 
   it('uses the player ID and only requests completed 6v6 matches', async () => {
     const fetch = vi.fn().mockResolvedValue(response([]))

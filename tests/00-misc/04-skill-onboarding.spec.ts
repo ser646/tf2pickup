@@ -20,6 +20,28 @@ async function updateTestConfiguration(enabled: boolean) {
   }
 }
 
+async function setNewcomerEtf2lVerification(maxLevel: 1 | 2 | 3 | 4 | 5, highestDivision: string) {
+  const client = new MongoClient(process.env.MONGODB_URI!)
+  try {
+    await client.connect()
+    await client.db().collection('players').updateOne(
+      { steamId: newcomer.steamId },
+      {
+        $set: {
+          etf2lSkillVerification: {
+            checkedAt: new Date(),
+            maxLevel,
+            highestDivision,
+            qualifyingMatches: 3,
+          },
+        },
+      },
+    )
+  } finally {
+    await client.close()
+  }
+}
+
 async function resetNewcomer() {
   const client = new MongoClient(process.env.MONGODB_URI!)
   try {
@@ -91,11 +113,31 @@ test('does not show skill onboarding when the feature is disabled @6v6', async (
   await expect(page.locator('#skill-onboarding-dialog')).toHaveCount(0)
 })
 
+test('unverified players can only choose Newbie and can start ETF2L verification @6v6', async ({
+  page,
+}) => {
+  await updateTestConfiguration(true)
+  await resetNewcomer()
+  await page.goto(`/auth/test?steamId=${newcomer.steamId}&acceptedRules=false`)
+  await page.getByRole('button', { name: 'I accept these rules' }).click()
+
+  const dialog = page.locator('#skill-onboarding-dialog')
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Verify ETF2L history' })).toBeVisible()
+  for (const className of ['Scout', 'Soldier', 'Demoman', 'Medic']) {
+    const group = dialog.getByRole('group', { name: className })
+    await expect(group.getByRole('radio', { name: 'Newbie' })).toBeEnabled()
+    await expect(group.getByRole('radio', { name: 'Beginner' })).toBeDisabled()
+    await expect(group.getByRole('radio', { name: 'Familiar' })).toBeDisabled()
+  }
+})
+
 test('new players can choose class skills and cannot bypass ETF2L level limits @6v6', async ({
   page,
 }) => {
   await updateTestConfiguration(true)
   await resetNewcomer()
+  await setNewcomerEtf2lVerification(3, 'Mid')
   await page.goto(`/auth/test?steamId=${newcomer.steamId}&acceptedRules=false`)
   await page.getByRole('button', { name: 'I accept these rules' }).click()
 
@@ -125,6 +167,7 @@ test('new players can choose class skills and cannot bypass ETF2L level limits @
   await dialog.getByRole('button', { name: 'Save class skills' }).click()
   const scoutGroup = dialog.getByRole('group', { name: 'Scout' })
   await expect(scoutGroup.locator('[data-skill-error]')).toBeVisible()
+  await expect(dialog.locator('[data-skill-validation-summary]')).toBeVisible()
   await expect(dialog.getByRole('group', { name: 'Soldier' }).locator('[data-skill-error]')).toBeHidden()
 
   const choices = [

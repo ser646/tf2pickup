@@ -11,6 +11,9 @@ import type { SteamId64 } from '../../../shared/types/steam-id-64'
 import { configuration } from '../../../configuration'
 import { HideServerInfoMode } from '../../../shared/types/hide-server-info-mode'
 import { players } from '../../../players'
+import { resolve4 } from 'node:dns/promises'
+
+vi.mock('node:dns/promises', () => ({ resolve4: vi.fn() }))
 
 vi.mock('../../../configuration', () => ({
   configuration: { get: vi.fn() },
@@ -42,6 +45,7 @@ const baseGame = {
 
 describe('JoinGameButton', () => {
   beforeEach(() => {
+    vi.mocked(resolve4).mockResolvedValue(['203.0.113.10'])
     vi.mocked(configuration.get).mockResolvedValue(HideServerInfoMode.never)
     vi.mocked(players.isAdmin).mockResolvedValue(false)
   })
@@ -69,6 +73,14 @@ describe('JoinGameButton', () => {
       const root = parse(html)
       const link = root.querySelector('.join-game-button')
       expect(link?.getAttribute('href')).toBe('steam://connect/192.168.1.1:27015/abc')
+    })
+
+    it('resolves a hostname to an IP for the Steam protocol link', async () => {
+      const game = { ...baseGame, connectString: 'connect tf2newbie-pickup.myaddr.dev:27015; password abc' }
+      const html = await JoinGameButton({ game, actor })
+      const link = parse(html).querySelector('.join-game-button')
+      expect(link?.getAttribute('href')).toBe('steam://connect/203.0.113.10:27015/abc')
+      expect(resolve4).toHaveBeenCalledWith('tf2newbie-pickup.myaddr.dev')
     })
 
     it('links to the stv connect string when there is no actor', async () => {
@@ -158,6 +170,7 @@ describe('JoinGameButton', () => {
         const root = parse(html)
         const countdown = root.querySelector('[data-countdown]')
         expect(countdown?.getAttribute('data-countdown')).toBe(String(remaining))
+        expect(countdown?.getAttribute('data-countdown-until')).toBe(String(shouldJoinBy.getTime()))
         expect(countdown?.textContent.trim()).toBe(expected)
       })
 

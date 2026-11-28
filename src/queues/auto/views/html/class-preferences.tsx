@@ -57,7 +57,9 @@ export function ClassPreferences(props: {
     (ownSlot?.gameClass === props.gameClass ? ownSlot : undefined) ??
     classSlots.find(slot => !slot.player) ??
     classSlots[0]
-  const selected = ownSlot?.availableClasses ?? (ownSlot ? [ownSlot.gameClass] : [])
+  const selected = ownSlot
+    ? [...new Set([ownSlot.gameClass, ...(ownSlot.availableClasses ?? [])])]
+    : []
   const isPrimary = ownSlot?.gameClass === props.gameClass
   const blocker = joinBlocker(
     props.actor,
@@ -66,7 +68,7 @@ export function ClassPreferences(props: {
     props.defaultSkill,
     props.requireDiscordLink,
   )
-  const checked = !isPrimary && selected.includes(props.gameClass)
+  const checked = selected.includes(props.gameClass)
 
   return (
     <div
@@ -113,7 +115,7 @@ export function ClassPreferences(props: {
           {...(props.includeInForm === false ? {} : { name: 'classes' })}
           value={props.gameClass}
           checked={checked}
-          disabled={!!blocker || !ownSlot || isPrimary || classSlots.length === 0}
+          disabled={!!blocker || !ownSlot || classSlots.length === 0}
           data-class-preference
           data-class-preference-join={ownSlot?.id}
           aria-label={'Also available: ' + props.gameClass}
