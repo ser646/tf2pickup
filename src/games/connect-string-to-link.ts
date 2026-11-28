@@ -1,5 +1,9 @@
-import { resolve4 } from 'node:dns/promises'
+import { lookup } from 'node:dns/promises'
 import { isIP } from 'node:net'
+
+const dnsCache = new Map<string, { address: string; expiresAt: number }>()
+const dnsCacheTtlMs = 60_000
+const dnsLookupTimeoutMs = 1_500
 
 interface SteamConnect {
   server: string
@@ -27,10 +31,27 @@ export const connectStringToLink = async (connectString: string): Promise<string
   // connect command copied by the player.
   let server = connect.server
   if (!isIP(server)) {
-    try {
-      server = (await resolve4(server))[0] ?? server
-    } catch {
-      // Preserve the hostname as a fallback if DNS is temporarily unavailable.
+    const cached = dnsCache.get(server)
+    if (cached && cached.expiresAt > Date.now()) {
+      server = cached.address
+    } else {
+      let timer: ReturnType<typeof setTimeout> | undefined
+      const resolved = await Promise.race([
+        lookup(server, { family: 4 })
+          .then(result => result.address)
+          .catch(() => server),
+        new Promise<string>(resolve => {
+          timer = setTimeout(() => resolve(server), dnsLookupTimeoutMs)
+        }),
+      ])
+      if (timer) clearTimeout(timer)
+      server = resolved
+      if (server !== connect.server) {
+        dnsCache.set(connect.server, {
+          address: server,
+          expiresAt: Date.now() + dnsCacheTtlMs,
+        })
+      }
     }
   }
 

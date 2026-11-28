@@ -11,9 +11,9 @@ import type { SteamId64 } from '../../../shared/types/steam-id-64'
 import { configuration } from '../../../configuration'
 import { HideServerInfoMode } from '../../../shared/types/hide-server-info-mode'
 import { players } from '../../../players'
-import { resolve4 } from 'node:dns/promises'
+import { lookup } from 'node:dns/promises'
 
-vi.mock('node:dns/promises', () => ({ resolve4: vi.fn() }))
+vi.mock('node:dns/promises', () => ({ lookup: vi.fn() }))
 
 vi.mock('../../../configuration', () => ({
   configuration: { get: vi.fn() },
@@ -45,7 +45,7 @@ const baseGame = {
 
 describe('JoinGameButton', () => {
   beforeEach(() => {
-    vi.mocked(resolve4).mockResolvedValue(['203.0.113.10'])
+    vi.mocked(lookup).mockResolvedValue({ address: '203.0.113.10', family: 4 })
     vi.mocked(configuration.get).mockResolvedValue(HideServerInfoMode.never)
     vi.mocked(players.isAdmin).mockResolvedValue(false)
   })
@@ -83,7 +83,18 @@ describe('JoinGameButton', () => {
       const html = await JoinGameButton({ game, actor })
       const link = parse(html).querySelector('.join-game-button')
       expect(link?.getAttribute('href')).toBe('steam://connect/203.0.113.10:27015/abc')
-      expect(resolve4).toHaveBeenCalledWith('tf2newbie-pickup.myaddr.dev')
+      expect(lookup).toHaveBeenCalledWith('tf2newbie-pickup.myaddr.dev', { family: 4 })
+    })
+
+    it('falls back to the hostname if DNS lookup fails', async () => {
+      vi.mocked(lookup).mockRejectedValue(new Error('DNS unavailable'))
+      const game = {
+        ...baseGame,
+        connectString: 'connect unavailable.invalid:27015; password abc',
+      }
+      const html = await JoinGameButton({ game, actor })
+      const link = parse(html).querySelector('.join-game-button')
+      expect(link?.getAttribute('href')).toBe('steam://connect/unavailable.invalid:27015/abc')
     })
 
     it('links to the stv connect string when there is no actor', async () => {
