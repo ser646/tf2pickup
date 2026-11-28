@@ -1,5 +1,3 @@
-import { secondsToMilliseconds } from 'date-fns'
-
 document.addEventListener(
   'click',
   event => {
@@ -21,9 +19,9 @@ document.addEventListener(
 
     event.preventDefault()
 
-    // Open a tab synchronously to avoid popup blockers. If the desktop app
-    // accepts the protocol, the browser loses focus; otherwise fall back to web.
-    const tab = window.open('about:blank', '_blank')
+    // Start from the web URL in a new tab. If the user cancels the desktop
+    // app prompt, the browser remains on the Discord web channel.
+    const tab = window.open(fallbackUrl, '_blank')
     if (!tab) {
       window.location.assign(fallbackUrl)
       return
@@ -31,12 +29,6 @@ document.addEventListener(
 
     tab.opener = null
     tab.location.href = deepLink
-
-    window.setTimeout(() => {
-      if (!document.hidden && !tab.closed) {
-        tab.location.href = fallbackUrl
-      }
-    }, secondsToMilliseconds(1.5))
   },
   true,
 )
