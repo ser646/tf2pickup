@@ -8,7 +8,8 @@ interface SteamConnect {
 }
 
 const parseConnectString = (connect: string): SteamConnect | undefined => {
-  const match = /^connect\s+([^:;]+)(?::(\d+))?(?:;\s*password\s+(.+))?$/.exec(connect.trim())
+  const match =
+    /^connect\s+([^:;]+)(?::(\d+))?(?:;\s*password\s+(.+))?$/.exec(connect.trim())
   if (!match?.[1]) return undefined
 
   return {

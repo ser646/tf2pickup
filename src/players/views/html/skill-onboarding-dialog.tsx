@@ -123,7 +123,8 @@ export async function SkillOnboardingDialog(props: { actor?: User | undefined })
             </p>
           ) : (
             <p class="text-sm text-zinc-400">
-              Verify your ETF2L 6v6 history to unlock Beginner, Familiar and higher levels. Newbie is always available.
+              Verify your ETF2L 6v6 history to unlock Beginner, Familiar and higher levels. Newbie is
+              always available.
             </p>
           )}
 
@@ -139,7 +140,11 @@ export async function SkillOnboardingDialog(props: { actor?: User | undefined })
             </form>
           )}
 
-          <form action={'/players/' + actor.player.steamId + '/skill-onboarding'} method="post">
+          <form
+            action={'/players/' + actor.player.steamId + '/skill-onboarding'}
+            method="post"
+            data-skill-form
+          >
             <div class="flex flex-col gap-5">
               <p
                 class="hidden rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300"
@@ -196,8 +201,8 @@ export async function SkillOnboardingDialog(props: { actor?: User | undefined })
                           {description}
                           <span
                             class={[
-                              "absolute top-full border-4 border-transparent border-t-zinc-700",
-                              value === 1 ? "left-10" : "left-1/2 -translate-x-1/2",
+                              'absolute top-full border-4 border-transparent border-t-zinc-700',
+                              value === 1 ? 'left-10' : 'left-1/2 -translate-x-1/2',
                             ]}
                           />
                         </span>
@@ -225,10 +230,12 @@ export async function SkillOnboardingDialog(props: { actor?: User | undefined })
         const dialog = document.getElementById('${id}');
         if (dialog && !dialog.open) dialog.showModal();
 
-        const form = dialog?.querySelector('form');
+        const form = dialog?.querySelector('[data-skill-form]');
         form?.addEventListener('submit', event => {
           const fieldsets = [...form.querySelectorAll('[data-skill-fieldset]')];
-          const missing = fieldsets.filter(fieldset => !fieldset.querySelector('input[type="radio"]:checked'));
+          const missing = fieldsets.filter(
+            fieldset => !fieldset.querySelector('input[type="radio"]:checked'),
+          );
 
           const summary = form.querySelector('[data-skill-validation-summary]');
           if (summary) summary.classList.toggle('hidden', missing.length === 0);
@@ -254,7 +261,9 @@ export async function SkillOnboardingDialog(props: { actor?: User | undefined })
           const error = fieldset.querySelector('[data-skill-error]');
           if (error) error.classList.add('hidden');
           fieldset.classList.remove('border-red-500');
-          const missing = [...form.querySelectorAll('[data-skill-fieldset]')].some(group => !group.querySelector('input[type="radio"]:checked'));
+          const missing = [...form.querySelectorAll('[data-skill-fieldset]')].some(
+            group => !group.querySelector('input[type="radio"]:checked'),
+          );
           const summary = form.querySelector('[data-skill-validation-summary]');
           if (summary) summary.classList.toggle('hidden', !missing);
         });

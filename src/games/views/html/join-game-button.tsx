@@ -84,7 +84,12 @@ async function JoinAsPlayer(props: { slot: GameSlotModel }) {
       <>
         <IconPlayerPlayFilled size={16} />
         join in{' '}
-        <span class="tabular-nums" data-countdown={timeLeftMs} safe>
+        <span
+          class="tabular-nums"
+          data-countdown={timeLeftMs}
+          data-countdown-until={props.slot.shouldJoinBy?.getTime()}
+          safe
+        >
           {formatCountdown(timeLeftMs)}
         </span>
       </>
