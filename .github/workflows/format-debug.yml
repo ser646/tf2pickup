@@ -1,0 +1,12 @@
+name: format-debug
+on:
+  pull_request:
+
+jobs:
+  prettier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+      - run: pnpm install
+      - run: pnpm exec prettier src/discord/game-voice/channel-deleted.ts
