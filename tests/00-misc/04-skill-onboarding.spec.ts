@@ -137,7 +137,12 @@ test('new players can choose class skills and cannot bypass ETF2L level limits @
       await skill.hover()
       await expect(tooltip).toHaveCSS('opacity', '1')
       await skill.click()
+      await expect(classGroup.getByRole('radio', { name: label })).toBeChecked()
+      await expect(tooltip).toHaveCSS('opacity', '1')
+      await page.mouse.move(0, 0)
       await expect(tooltip).toHaveCSS('opacity', '0')
+      await skill.hover()
+      await expect(tooltip).toHaveCSS('opacity', '1')
     } else {
       await skill.click()
     }
