@@ -1,4 +1,4 @@
-import { ChannelType, type Guild } from 'discord.js'
+import { ChannelType } from 'discord.js'
 import { collections } from '../../database/collections'
 import { GameState } from '../../database/models/game.model'
 import { SlotStatus } from '../../database/models/game-slot.model'
@@ -14,8 +14,14 @@ export function shouldSkipLobbySeating(userId: string, channelId: string): boole
   const pending = pendingLobbyMoves.get(userId)
   if (!pending) return false
 
+  if (pending.expiresAt <= Date.now()) {
+    pendingLobbyMoves.delete(userId)
+    return false
+  }
+  if (pending.channelId !== channelId) return false
+
   pendingLobbyMoves.delete(userId)
-  return pending.channelId === channelId && pending.expiresAt > Date.now()
+  return true
 }
 
 export async function handleDeletedMatchVoiceChannel(
@@ -78,7 +84,11 @@ export async function handleDeletedMatchVoiceChannel(
       )
       .toArray()
     const userIds = [
-      ...new Set(linkedPlayers.map(player => player.discordLink?.userId).filter((id): id is string => !!id)),
+      ...new Set(
+        linkedPlayers
+          .map(player => player.discordLink?.userId)
+          .filter((id): id is string => !!id),
+      ),
     ]
 
     await Promise.all(
@@ -110,7 +120,12 @@ export async function handleDeletedMatchVoiceChannel(
     )
 
     logger.info(
-      { gameNumber: latest.number, deletedChannelId, lobbyChannelId: lobby.id, playerCount: userIds.length },
+      {
+        gameNumber: latest.number,
+        deletedChannelId,
+        lobbyChannelId: lobby.id,
+        playerCount: userIds.length,
+      },
       'returned match players to Discord lobby after a team voice channel was deleted',
     )
   }
