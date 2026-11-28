@@ -41,9 +41,9 @@ export async function GamesPage() {
                 </label>
               </dt>
               <dd class="text-sm text-zinc-200">
-                When enabled, players receive the configured hostname (for example,
-                tf2newbie-pickup.myaddr.dev) instead of its resolved IP address. This only
-                affects the player-facing connect command; internal RCON addressing is unchanged.
+                When enabled, players receive the configured hostname (for example, tf2newbie-pickup.myaddr.dev)
+                instead of its resolved IP address. This only affects the player-facing connect
+                command; internal RCON addressing is unchanged.
               </dd>
             </dl>
             <Switch

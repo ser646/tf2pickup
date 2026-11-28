@@ -78,7 +78,7 @@ describe('JoinVoiceButton', () => {
     expect(root.querySelector(`a[href="${discordUrl}"]`)).toBeNull()
   })
 
-  it('provides a web fallback and desktop app deep link after the player has linked Discord', async () => {
+  it('shows the app/browser chooser for linked Discord players', async () => {
     vi.mocked(players.bySteamId).mockResolvedValue({
       mumbleCertificate: undefined,
       discordLink: { userId: '123456789012345678', linkedAt: new Date() },
@@ -92,8 +92,12 @@ describe('JoinVoiceButton', () => {
     expect(link?.text).toContain('join voice')
     expect(link?.getAttribute('data-discord-deep-link')).toBe(discordDeepLink)
     expect(root.querySelector('[data-discord-voice-dialog]')).not.toBeNull()
-    expect(root.querySelector('[data-discord-voice-choice="app"]')?.text).toContain('Open in desktop app')
-    expect(root.querySelector('[data-discord-voice-choice="browser"]')?.text).toContain('Open in browser')
+    expect(
+      root.querySelector('[data-discord-voice-choice="app"]')?.text,
+    ).toContain('Open in desktop app')
+    expect(
+      root.querySelector('[data-discord-voice-choice="browser"]')?.text,
+    ).toContain('Open in browser')
     expect(root.querySelector('[data-discord-voice-remember]')).not.toBeNull()
     expect(root.querySelector('a[href="/discord/link"]')).toBeNull()
   })

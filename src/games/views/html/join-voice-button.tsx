@@ -111,7 +111,7 @@ async function JoinVoiceButtonContent(props: {
       </a>
       <dialog
         id={dialogId}
-        class="w-[440px] max-w-[calc(100vw-32px)] rounded-2xl border border-zinc-800 bg-zinc-900 p-6 text-zinc-200 shadow-xl"
+        class="w-[440px] max-w-[calc(100vw-32px)] rounded-2xl bg-zinc-900 p-6 shadow-xl"
         data-discord-voice-dialog
       >
         <div class="flex flex-col gap-5">
@@ -154,8 +154,17 @@ async function JoinVoiceButtonContent(props: {
 }
 
 export function toDiscordDeepLink(url: string): string {
-  const match = url.match(/^https:\/\/(?:discord\.com|discordapp\.com)\/channels\/(\d+)\/(\d+)(?:\/.*)?$/)
-  return match ? `discord://-/channels/${match[1]}/${match[2]}` : url
+  try {
+    const parsedUrl = new URL(url)
+    if (!['discord.com', 'discordapp.com'].includes(parsedUrl.hostname)) return url
+
+    const [resource, guildId, channelId] = parsedUrl.pathname.split('/').filter(Boolean)
+    if (resource !== 'channels' || !guildId || !channelId) return url
+
+    return `discord://-/channels/${guildId}/${channelId}`
+  } catch {
+    return url
+  }
 }
 
 function getPlayerSlot(game: Pick<GameModel, 'slots'>, actor?: SteamId64) {

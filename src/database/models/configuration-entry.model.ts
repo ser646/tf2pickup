@@ -120,7 +120,9 @@ export const configurationSchema = z.discriminatedUnion('key', [
   z.object({
     key: z.literal('games.use_gameserver_hostname_in_connect_command'),
     value: z.boolean().default(false),
-  }).describe('Keep the game server hostname in player-facing connect commands instead of resolving it to an IP address'),
+  }).describe(
+    'Keep the game server hostname in player-facing connect commands instead of resolving it to an IP address',
+  ),
   z.object({
     key: z.literal('games.whitelist_id'),
     value: z.string().nullable().default(null),
