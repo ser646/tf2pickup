@@ -11,11 +11,10 @@ async function updateTestConfiguration(enabled: boolean) {
   const client = new MongoClient(process.env.MONGODB_URI!)
   try {
     await client.connect()
-    await client.db().collection('configuration').updateOne(
-      { key: onboardingSettingKey },
-      { $set: { value: enabled } },
-      { upsert: true },
-    )
+    await client
+      .db()
+      .collection('configuration')
+      .updateOne({ key: onboardingSettingKey }, { $set: { value: enabled } }, { upsert: true })
   } finally {
     await client.close()
   }
@@ -25,17 +24,20 @@ async function resetNewcomer() {
   const client = new MongoClient(process.env.MONGODB_URI!)
   try {
     await client.connect()
-    await client.db().collection('players').updateOne(
-      { steamId: newcomer.steamId },
-      {
-        $set: { hasAcceptedRules: false },
-        $unset: {
-          skill: 1,
-          skillOnboardingCompletedAt: 1,
-          etf2lSkillVerification: 1,
+    await client
+      .db()
+      .collection('players')
+      .updateOne(
+        { steamId: newcomer.steamId },
+        {
+          $set: { hasAcceptedRules: false },
+          $unset: {
+            skill: 1,
+            skillOnboardingCompletedAt: 1,
+            etf2lSkillVerification: 1,
+          },
         },
-      },
-    )
+      )
   } finally {
     await client.close()
   }
@@ -64,11 +66,9 @@ test.afterAll(async () => {
     await client.connect()
     const configuration = client.db().collection('configuration')
     if (previousOnboardingSetting) {
-      await configuration.replaceOne(
-        { key: onboardingSettingKey },
-        previousOnboardingSetting,
-        { upsert: true },
-      )
+      await configuration.replaceOne({ key: onboardingSettingKey }, previousOnboardingSetting, {
+        upsert: true,
+      })
     } else {
       await configuration.deleteOne({ key: onboardingSettingKey })
     }
@@ -101,9 +101,7 @@ test('new players can choose class skills and cannot bypass ETF2L level limits @
 
   const dialog = page.locator('#skill-onboarding-dialog')
   await expect(dialog).toBeVisible()
-  await expect(
-    dialog.getByRole('heading', { name: 'Choose your 6v6 class skills' }),
-  ).toBeVisible()
+  await expect(dialog.getByRole('heading', { name: 'Choose your 6v6 class skills' })).toBeVisible()
 
   const classes = ['Scout', 'Soldier', 'Demoman', 'Medic']
   for (const className of classes) {
