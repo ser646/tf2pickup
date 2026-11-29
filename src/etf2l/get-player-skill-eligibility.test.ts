@@ -80,7 +80,7 @@ describe('getPlayerSkillEligibility', () => {
     expect(url.searchParams.has('players')).toBe(false)
     expect(url.searchParams.get('team_type')).toBe('6on6')
     expect(url.searchParams.get('scheduled')).toBe('0')
-    expect(url.searchParams.get('limit')).toBe('50')
+    expect(url.searchParams.has('limit')).toBe(false)
     expect(url.searchParams.get('page')).toBe('1')
   })
 
