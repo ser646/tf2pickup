@@ -180,7 +180,7 @@ async function getCurrentSeasonNumber(
   teamType: TeamType,
   signal: AbortSignal,
 ): Promise<number | undefined> {
-  const matches = await fetchMatchPage(teamType, 1, signal)
+  const { matches } = await fetchMatchPage(teamType, 1, signal)
   return matches
     .filter(match => !isCup(match))
     .map(match => getSeasonNumber((match.competition?.name ?? '') + ' ' + (match.competition?.category ?? '')))
