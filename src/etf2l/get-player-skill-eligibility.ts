@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { environment } from '../environment'
-import { Etf2lApiError } from './errors/etf2l-api.error'
+import { Etf2lApiError } from './errors/etf2l-api.error'\nimport type { Etf2lCurrentTeam } from './get-player-current-teams'
 
 const matchSchema = z
   .object({
@@ -70,7 +70,7 @@ const twoYearsInSeconds = 2 * 365.25 * 24 * 60 * 60
  * - cups are excluded, playoffs can raise a season by one tier,
  * - older experience decays every two full years.
  */
-export async function getPlayerSkillEligibility(playerId: number): Promise<Etf2lSkillEligibility> {
+export async function getPlayerSkillEligibility(\n  playerId: number,\n  currentTeams: Etf2lCurrentTeam[] = [],\n): Promise<Etf2lSkillEligibility> {
   const signal = AbortSignal.timeout(30_000)
   const teamTypes: TeamType[] = ['6on6', '9on9']
 
@@ -85,6 +85,23 @@ export async function getPlayerSkillEligibility(playerId: number): Promise<Etf2l
       return seasonNumber ? [[teamType, seasonNumber] as const] : []
     }),
   )
+  for (const currentTeam of currentTeams) {
+    const currentSeason = currentSeasonByType.get(currentTeam.teamType)
+    if (currentSeason === undefined || currentSeason !== currentTeam.seasonNumber) continue
+    const level = levelForDivision(currentTeam.division, currentTeam.teamType)
+    if (level === undefined) continue
+    const label =
+      currentTeam.teamType === '9on9'
+        ? currentTeam.division + ' (Highlander → 6v6)'
+        : currentTeam.division
+    currentTeamCandidates.push({
+      level,
+      division: currentTeam.division,
+      matches: 0,
+      label,
+    })
+  }
+
   const seasons = collectSeasonExperience(matchesByType.flat())
   const previousActiveSeasons = seasons
     .filter(
@@ -101,6 +118,7 @@ export async function getPlayerSkillEligibility(playerId: number): Promise<Etf2l
     matches: number
     label: string
   }> = []
+  const currentTeamCandidates: typeof candidates = []
 
   for (const season of seasons) {
     if (!season.highestDivision) continue
@@ -134,6 +152,7 @@ export async function getPlayerSkillEligibility(playerId: number): Promise<Etf2l
     })
   }
 
+  candidates.push(...currentTeamCandidates)
   const highest = candidates.sort((a, b) => b.level - a.level || b.matches - a.matches)[0]
   return highest
     ? {
