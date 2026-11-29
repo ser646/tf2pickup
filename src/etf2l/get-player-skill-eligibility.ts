@@ -226,7 +226,7 @@ async function fetchMatchPage(
   playerId?: number,
 ): Promise<{ matches: Etf2lMatch[]; lastPage: number }> {
   const params = new URLSearchParams({
-    team_type: teamType,
+    team_type: teamType === '9on9' ? 'Highlander' : '6on6',
     scheduled: '0',
     page: String(page),
     limit: String(matchesPerPage),
