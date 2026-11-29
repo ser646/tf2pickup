@@ -100,7 +100,7 @@ export default routes(async app => {
             request.query.gamemode === Gamemode.sixes &&
             (await configuration.get('players.skill_onboarding_enabled'))
           ) {
-            await reply.html(SkillOnboardingDialog({ actor: request.user }))
+            await reply.html(await SkillOnboardingDialog({ actor: request.user }))
             return
           }
           await reply.send('')

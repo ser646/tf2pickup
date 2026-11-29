@@ -117,7 +117,7 @@ export default routes(async app => {
           )
           if (request.isHtmx()) {
             await reply.html(
-              SkillOnboardingDialog({
+              await SkillOnboardingDialog({
                 actor: request.user,
                 verificationError:
                   error instanceof Etf2lApiError && error.response.status === 404
@@ -156,7 +156,7 @@ export default routes(async app => {
         )
         if (request.isHtmx()) {
           await reply.html(
-            SkillOnboardingDialog({ actor: request.user, verificationError: 'unavailable' }),
+            await SkillOnboardingDialog({ actor: request.user, verificationError: 'unavailable' }),
           )
           return
         }
@@ -165,7 +165,7 @@ export default routes(async app => {
 
       request.flash('success', 'ETF2L history checked')
       if (request.isHtmx()) {
-        await reply.html(SkillOnboardingDialog({ actor: request.user }))
+        await reply.html(await SkillOnboardingDialog({ actor: request.user }))
         return
       }
       await reply.redirect('/')
