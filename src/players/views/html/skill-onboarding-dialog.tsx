@@ -119,16 +119,16 @@ export async function SkillOnboardingDialog(props: {
           {verification ? (
             <p class="rounded-md border border-zinc-700 bg-zinc-900 p-3 text-sm" role="status">
               {maxLevel >= 5
-                ? 'ETF2L verified: Premiership history found. Levels 1–5 are unlocked for every class.'
+                ? 'ETF2L verified: your latest match was in Premiership. Levels 1–5 are unlocked for every class.'
                 : maxLevel >= 4
-                  ? 'ETF2L verified: High / Division 1–2 history found. Levels 1–4 are unlocked for every class.'
+                  ? 'ETF2L verified: your latest match was in High / Division 1–2. Levels 1–4 are unlocked for every class.'
                   : maxLevel >= 3
-                    ? 'ETF2L verified: Mid / Division 3–4 history found. Levels 1–3 are unlocked for every class.'
+                    ? 'ETF2L verified: your latest match was in Mid / Division 3–4. Levels 1–3 are unlocked for every class.'
                     : maxLevel >= 2
-                      ? 'ETF2L verified: Open / Low history found. Levels 1–2 are unlocked for every class.'
-                      : 'ETF2L checked: no qualifying Open / Low or higher 6v6 history found. Only Newbie is available.'}
+                      ? 'ETF2L verified: your latest match was in Open / Low. Levels 1–2 are unlocked for every class.'
+                      : 'ETF2L checked: no completed match in a recognized division was found. Only Newbie is available.'}
               {verification.highestDivision
-                ? ' Highest qualifying division: ' + verification.highestDivision + '.'
+                ? ' Latest match division: ' + verification.highestDivision + '.'
                 : ''}
             </p>
           ) : props.verificationError === 'profile-not-linked' ? (
