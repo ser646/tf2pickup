@@ -38,7 +38,7 @@ function match(
       type: gamemode,
     },
     round: options.round ?? 'Round 1',
-    time: options.time ?? 1_800_000_000,
+    time: options.time ?? 1_700_000_000 + season * 1_000,
   }
 }
 
@@ -78,10 +78,10 @@ function mockApi(
 
     const page = Number(url.searchParams.get('page') ?? '1')
     if (page > 1) {
-      return Promise.resolve(response(options.secondPage ?? []))
+      return Promise.resolve(response(teamType === '6on6' ? (options.secondPage ?? []) : []))
     }
     const matches = playerMatches[teamType] ?? []
-    return Promise.resolve(response(matches, options.secondPage ? 2 : 1))
+    return Promise.resolve(response(matches, teamType === '6on6' && options.secondPage ? 2 : 1))
   })
   vi.stubGlobal('fetch', fetch)
   return fetch
