@@ -23,7 +23,7 @@ export const connectStringToLink = async (connectString: string): Promise<string
   // Keep the configured public hostname in the Steam URL too. Resolving here
   // would pin a dynamic address and make the link stale after an IP change.
   let address = connect.server
-  if (connect.port) address += ':' + connect.port
+  if (connect.port) address += ':' + String(connect.port)
   if (connect.password) address += '/' + connect.password
 
   return 'steam://connect/' + address
