@@ -60,26 +60,13 @@ const skillLevels = [
   },
 ] as const
 
-function getVerificationSummary(
-  maxLevel: number,
-  verification: { qualifyingMatches: number },
-): string {
-  if (maxLevel >= 5) {
-    return 'ETF2L verified: your latest match was in Premiership. Levels 1–5 are unlocked for every class.'
-  }
-  if (maxLevel >= 4) {
-    return 'ETF2L verified: your latest match was in High / Division 1–2. Levels 1–4 are unlocked for every class.'
-  }
-  if (maxLevel >= 3) {
-    return 'ETF2L verified: your latest match was in Mid. Levels 1–3 are unlocked for every class.'
-  }
-  if (maxLevel >= 2) {
-    return 'ETF2L verified: your latest match was in Low. Levels 1–2 are unlocked for every class.'
-  }
-  if (verification.qualifyingMatches > 0) {
-    return 'ETF2L verified: your latest match was in Open. Only Newbie is available.'
-  }
-  return 'ETF2L checked: no completed match in a recognized division was found. Only Newbie is available.'
+function getVerificationSummary(maxLevel: number, qualifyingMatches: number): string {
+  if (maxLevel >= 5) return 'ETF2L verified: Premiership. Levels 1–5 are unlocked.'
+  if (maxLevel >= 4) return 'ETF2L verified: High / Division 1–2. Levels 1–4 are unlocked.'
+  if (maxLevel >= 3) return 'ETF2L verified: Mid. Levels 1–3 are unlocked.'
+  if (maxLevel >= 2) return 'ETF2L verified: Low. Levels 1–2 are unlocked.'
+  if (qualifyingMatches > 0) return 'ETF2L verified: Open. Only Newbie is available.'
+  return 'ETF2L checked: no recognized match found. Only Newbie is available.'
 }
 
 export async function SkillOnboardingDialog(props: {
@@ -140,7 +127,7 @@ export async function SkillOnboardingDialog(props: {
 
           {verification ? (
             <p class="rounded-md border border-zinc-700 bg-zinc-900 p-3 text-sm" role="status" safe>
-              {getVerificationSummary(maxLevel, verification)}
+              {getVerificationSummary(maxLevel, verification.qualifyingMatches)}
             </p>
           ) : props.verificationError === 'profile-not-linked' ? (
             <p class="rounded-md border border-zinc-700 bg-zinc-900 p-3 text-sm" role="status">
@@ -262,9 +249,8 @@ export async function SkillOnboardingDialog(props: {
           </form>
 
           <p class="text-xs text-zinc-400">
-            These are self-assessed skill tags for each class in 6v6 pickups. ETF2L divisions set the
-            maximum available tag: Open → Newbie, Low → Beginner, Mid → Familiar, High / Division
-            1–2 → Experienced, Premiership → Professional.
+            ETF2L divisions unlock tags as follows: Open → Newbie, Low → Beginner, Mid → Familiar,
+            High / Division 1–2 → Experienced, Premiership → Professional.
           </p>
         </div>
       </dialog>
