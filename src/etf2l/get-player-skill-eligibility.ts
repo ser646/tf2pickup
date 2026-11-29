@@ -135,19 +135,19 @@ function levelForDivision(division: string, teamType: TeamType): 1 | 2 | 3 | 4 |
     .trim()
     .toLowerCase()
     .replace(/[._-]+/g, ' ')
-    .replace(/\\s+/g, ' ')
+    .replace(/\s+/g, ' ')
   if (teamType === 'Highlander') {
-    if (/\\b(prem|premiership)\\b/.test(normalized)) return 4
-    if (/\\b(high|div(?:ision)?\\s*1[a-z]?)\\b/.test(normalized)) return 3
-    if (/\\b(mid)\\b/.test(normalized)) return 2
-    if (/\\bdiv(?:ision)?\\s*2[a-z]?\\b/.test(normalized)) return 3
-    if (/\\b(low|open|fresh|div(?:ision)?\\s*[3456][a-z]?)\\b/.test(normalized)) return 2
+    if (/\b(prem|premiership)\b/.test(normalized)) return 4
+    if (/\b(high|div(?:ision)?\s*1[a-z]?)\b/.test(normalized)) return 3
+    if (/\b(mid)\b/.test(normalized)) return 2
+    if (/\bdiv(?:ision)?\s*2[a-z]?\b/.test(normalized)) return 3
+    if (/\b(low|open|fresh|div(?:ision)?\s*[3456][a-z]?)\b/.test(normalized)) return 2
     return undefined
   }
 
-  if (/\\b(prem|premiership)\\b/.test(normalized)) return 5
-  if (/\\b(high|div(?:ision)?\\s*[12][a-z]?)\\b/.test(normalized)) return 4
-  if (/\\b(mid|div(?:ision)?\\s*[34][a-z]?)\\b/.test(normalized)) return 3
-  if (/\\b(low|open|fresh|div(?:ision)?\\s*[56][a-z]?)\\b/.test(normalized)) return 2
+  if (/\b(prem|premiership)\b/.test(normalized)) return 5
+  if (/\b(high|div(?:ision)?\s*[12][a-z]?)\b/.test(normalized)) return 4
+  if (/\b(mid|div(?:ision)?\s*[34][a-z]?)\b/.test(normalized)) return 3
+  if (/\b(low|open|fresh|div(?:ision)?\s*[56][a-z]?)\b/.test(normalized)) return 2
   return undefined
 }
