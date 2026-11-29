@@ -11,10 +11,15 @@ const matchSchema = z
     competition: z
       .object({
         id: z.number().int().positive(),
+        name: z.string().optional(),
+        category: z.string().nullable().optional(),
+        type: z.string().nullable().optional(),
       })
       .loose()
       .nullable()
       .optional(),
+    round: z.string().nullable().optional(),
+    time: z.number().int().nullable().optional(),
   })
   .loose()
 
@@ -27,86 +32,271 @@ const matchesResponseSchema = z.object({
     .loose(),
 })
 
+type Etf2lMatch = z.infer<typeof matchSchema>
+type TeamType = '6on6' | '9on9'
+
+interface PlayerMatch extends Etf2lMatch {
+  teamType: TeamType
+}
+
+interface SeasonExperience {
+  key: string
+  seasonNumber: number
+  teamType: TeamType
+  matchCount: number
+  highestLevel: 1 | 2 | 3 | 4 | 5
+  highestDivision?: string
+  playoffMatches: number
+  grandFinal: boolean
+  latestMatchTime: number
+}
+
 export interface Etf2lSkillEligibility {
   maxLevel: 1 | 2 | 3 | 4 | 5
   highestDivision?: string
   qualifyingMatches: number
 }
 
-const pagesToCheck = 50
-const matchesRequiredInCompetition = 3
+const matchesPerPage = 50
+const pagesToCheck = 20
+const concurrentRequests = 8
+const twoYearsInSeconds = 2 * 365.25 * 24 * 60 * 60
 
 /**
- * Checks completed ETF2L 6v6 matches from the v2 API. A division only qualifies
- * after at least three completed matches in that same competition and division.
- * Up to 1,000 of the player's newest matches are inspected.
+ * Implements ETF2L Rule 2.7 for 6v6 skill onboarding:
+ * - the ongoing season counts immediately,
+ * - the three previous active seasons count (three matches makes a season active),
+ * - Highlander experience is converted to 6v6,
+ * - cups are excluded, playoffs can raise a season by one tier,
+ * - older experience decays every two full years.
  */
 export async function getPlayerSkillEligibility(playerId: number): Promise<Etf2lSkillEligibility> {
-  const matches: z.infer<typeof matchSchema>[] = []
-  let lastPage = 1
   const signal = AbortSignal.timeout(30_000)
+  const teamTypes: TeamType[] = ['6on6', '9on9']
 
-  for (let page = 1; page <= Math.min(lastPage, pagesToCheck); page++) {
-    const params = new URLSearchParams({
-      team_type: '6on6',
-      scheduled: '0',
-      page: String(page),
-    })
-    // ETF2L API v2 documents this array filter under the players query parameter.
-    params.append('players', String(playerId))
-    const url = environment.ETF2L_API_ENDPOINT + '/matches?' + params.toString()
-    const response = await fetch(url, { signal })
-    if (!response.ok) {
-      throw new Etf2lApiError(url, response, `${response.status} ${response.statusText}`)
+  const [currentSeasons, matchesByType] = await Promise.all([
+    Promise.all(teamTypes.map(teamType => getCurrentSeasonNumber(teamType, signal))),
+    Promise.all(teamTypes.map(teamType => getPlayerMatches(playerId, teamType, signal))),
+  ])
+
+  const currentSeasonByType = new Map(
+    teamTypes.flatMap((teamType, index) => {
+      const seasonNumber = currentSeasons[index]
+      return seasonNumber ? [[teamType, seasonNumber] as const] : []
+    }),
+  )
+  const seasons = collectSeasonExperience(matchesByType.flat())
+  const candidates: Array<{
+    level: 1 | 2 | 3 | 4 | 5
+    division: string
+    matches: number
+    label: string
+  }> = []
+
+  for (const season of seasons) {
+    const isCurrentSeason = currentSeasonByType.get(season.teamType) === season.seasonNumber
+    const isActive = season.matchCount >= 3
+    const isLowestTier = season.highestLevel <= 2
+    if (!season.highestDivision) continue
+    if (!isCurrentSeason && !isActive && !isLowestTier) continue
+
+    let level = season.highestLevel
+    if (season.playoffMatches >= 3 || season.grandFinal) {
+      level = Math.min(5, level + 1) as 1 | 2 | 3 | 4 | 5
     }
 
-    const data = await matchesResponseSchema.parseAsync(await response.json())
-    matches.push(...data.results.data)
-    lastPage = data.results.last_page
+    if (!isCurrentSeason) {
+      const ageInYears = Math.max(0, Math.floor((Date.now() / 1000 - season.latestMatchTime) / twoYearsInSeconds))
+      level = decayLevel(level, ageInYears)
+    }
+
+    candidates.push({
+      level,
+      division: season.highestDivision,
+      matches: season.matchCount,
+      label:
+        season.teamType === '9on9'
+          ? season.highestDivision + ' (Highlander → 6v6)'
+          : season.highestDivision,
+    })
   }
 
-  interface DivisionCount {
-    division: string
-    level: 2 | 3 | 4 | 5
-    count: number
+  const previousActiveSeasons = seasons
+    .filter(
+      season =>
+        season.matchCount >= 3 &&
+        currentSeasonByType.get(season.teamType) !== season.seasonNumber &&
+        season.highestDivision !== undefined,
+    )
+    .sort((a, b) => b.latestMatchTime - a.latestMatchTime)
+    .slice(0, 3)
+
+  const allowedSeasonKeys = new Set(previousActiveSeasons.map(season => season.key))
+  for (const season of seasons) {
+    if (
+      season.highestDivision &&
+      season.matchCount >= 3 &&
+      currentSeasonByType.get(season.teamType) !== season.seasonNumber &&
+      !allowedSeasonKeys.has(season.key) &&
+      season.highestLevel > 2
+    ) {
+      const candidateIndex = candidates.findIndex(candidate => candidate.division === season.highestDivision)
+      if (candidateIndex >= 0) candidates.splice(candidateIndex, 1)
+    }
   }
-  const counts = new Map<string, DivisionCount>()
-  for (const match of matches) {
-    const division =
-      typeof match.division === 'string' ? match.division : (match.division?.name ?? '')
-    const competitionId = match.competition?.id
-    if (!division || !competitionId) continue
 
-    const level = levelForDivision(division)
-    if (level === undefined) continue
-
-    const key = String(competitionId) + ':' + division.trim().toLowerCase()
-    const current = counts.get(key)
-    counts.set(key, { division, level, count: (current?.count ?? 0) + 1 })
-  }
-
-  const highest = [...counts.values()]
-    .filter(({ count }) => count >= matchesRequiredInCompetition)
-    .sort((a, b) => b.level - a.level || b.count - a.count)[0]
-
+  const highest = candidates.sort((a, b) => b.level - a.level || b.matches - a.matches)[0]
   return highest
     ? {
         maxLevel: highest.level,
-        highestDivision: highest.division,
-        qualifyingMatches: highest.count,
+        highestDivision: highest.label,
+        qualifyingMatches: highest.matches,
       }
     : { maxLevel: 1, qualifyingMatches: 0 }
 }
 
-function levelForDivision(division: string): 2 | 3 | 4 | 5 | undefined {
-  const normalized = division
-    .trim()
-    .toLowerCase()
-    .replace(/[._-]+/g, ' ')
-    .replace(/\s+/g, ' ')
+async function getCurrentSeasonNumber(
+  teamType: TeamType,
+  signal: AbortSignal,
+): Promise<number | undefined> {
+  const matches = await fetchMatchPage(teamType, 1, signal)
+  return matches
+    .filter(match => !isCup(match))
+    .map(match => getSeasonNumber(match.competition?.name))
+    .find((season): season is number => season !== undefined)
+}
+
+async function getPlayerMatches(
+  playerId: number,
+  teamType: TeamType,
+  signal: AbortSignal,
+): Promise<PlayerMatch[]> {
+  const firstPage = await fetchMatchPage(teamType, 1, signal, playerId)
+  const lastPage = Math.min(firstPage.lastPage, pagesToCheck)
+  const pages: Etf2lMatch[][] = [firstPage.matches]
+
+  for (let start = 2; start <= lastPage; start += concurrentRequests) {
+    const pageNumbers = Array.from(
+      { length: Math.min(concurrentRequests, lastPage - start + 1) },
+      (_, index) => start + index,
+    )
+    const batch = await Promise.all(
+      pageNumbers.map(async page => (await fetchMatchPage(teamType, page, signal, playerId)).matches),
+    )
+    pages.push(...batch)
+  }
+
+  return pages.flat().map(match => ({ ...match, teamType }))
+}
+
+async function fetchMatchPage(
+  teamType: TeamType,
+  page: number,
+  signal: AbortSignal,
+  playerId?: number,
+): Promise<{ matches: Etf2lMatch[]; lastPage: number }> {
+  const params = new URLSearchParams({
+    team_type: teamType,
+    scheduled: '0',
+    page: String(page),
+    limit: String(matchesPerPage),
+  })
+  if (playerId !== undefined) params.append('players', String(playerId))
+
+  const url = environment.ETF2L_API_ENDPOINT + '/matches?' + params.toString()
+  const response = await fetch(url, { signal })
+  if (!response.ok) {
+    throw new Etf2lApiError(url, response, `${response.status} ${response.statusText}`)
+  }
+
+  const data = await matchesResponseSchema.parseAsync(await response.json())
+  return { matches: data.results.data, lastPage: data.results.last_page }
+}
+
+function collectSeasonExperience(matches: PlayerMatch[]): SeasonExperience[] {
+  const seasons = new Map<string, SeasonExperience>()
+
+  for (const match of matches) {
+    if (isCup(match)) continue
+    const seasonNumber = getSeasonNumber(match.competition?.name)
+    if (seasonNumber === undefined) continue
+
+    const key = match.teamType + ':' + String(seasonNumber)
+    let season = seasons.get(key)
+    if (!season) {
+      season = {
+        key,
+        seasonNumber,
+        teamType: match.teamType,
+        matchCount: 0,
+        highestLevel: 1,
+        playoffMatches: 0,
+        grandFinal: false,
+        latestMatchTime: 0,
+      }
+      seasons.set(key, season)
+    }
+
+    season.matchCount++
+    season.latestMatchTime = Math.max(season.latestMatchTime, match.time ?? 0)
+
+    const division =
+      typeof match.division === 'string' ? match.division : (match.division?.name ?? '')
+    const level = levelForDivision(division, match.teamType)
+    if (level !== undefined && level > season.highestLevel) {
+      season.highestLevel = level
+      season.highestDivision = division
+    }
+
+    if (isPlayoffRound(match.round)) {
+      season.playoffMatches++
+      if (/grand\s*final/i.test(match.round ?? '')) season.grandFinal = true
+    }
+  }
+
+  return [...seasons.values()]
+}
+
+function getSeasonNumber(name: string | undefined): number | undefined {
+  const match = name ? /\bseason\s*(\d+)\b/i.exec(name) : undefined
+  return match?.[1] ? Number.parseInt(match[1], 10) : undefined
+}
+
+function isCup(match: Etf2lMatch): boolean {
+  const name = match.competition?.name?.toLowerCase() ?? ''
+  const category = match.competition?.category?.toLowerCase() ?? ''
+  return name.includes('cup') || category.includes('cup') || name.includes('nations')
+}
+
+function isPlayoffRound(round: string | null | undefined): boolean {
+  return /playoff|quarter.?final|semi.?final|grand.?final|\bfinal\b/i.test(round ?? '')
+}
+
+function levelForDivision(division: string, teamType: TeamType): 1 | 2 | 3 | 4 | 5 | undefined {
+  const normalized = division.trim().toLowerCase().replace(/[._-]+/g, ' ').replace(/\s+/g, ' ')
+  if (teamType === '9on9') {
+    if (/\b(prem|premiership)\b/.test(normalized)) return 4
+    if (/\b(high|div(?:ision)?\s*[12][a-z]?)\b/.test(normalized)) return 3
+    if (/\b(mid|div(?:ision)?\s*2[a-z]?)\b/.test(normalized)) return 2
+    if (/\b(low|open|fresh|div(?:ision)?\s*[3456][a-z]?)\b/.test(normalized)) return 2
+    return undefined
+  }
+
   if (/\b(prem|premiership)\b/.test(normalized)) return 5
   if (/\b(high|div(?:ision)?\s*[12][a-z]?)\b/.test(normalized)) return 4
   if (/\b(mid|div(?:ision)?\s*[34][a-z]?)\b/.test(normalized)) return 3
-  if (/\b(low|open|div(?:ision)?\s*[56][a-z]?)\b/.test(normalized)) return 2
+  if (/\b(low|open|fresh|div(?:ision)?\s*[56][a-z]?)\b/.test(normalized)) return 2
   return undefined
+}
+
+function decayLevel(level: 1 | 2 | 3 | 4 | 5, periods: number): 1 | 2 | 3 | 4 | 5 {
+  const decay: Record<1 | 2 | 3 | 4 | 5, (1 | 2 | 3 | 4 | 5)[]> = {
+    1: [1],
+    2: [2],
+    3: [3, 2],
+    4: [4, 3, 3, 2],
+    5: [5, 4, 4, 3, 3, 2],
+  }
+  const steps = decay[level]
+  return steps[Math.min(periods, steps.length - 1)]!
 }
