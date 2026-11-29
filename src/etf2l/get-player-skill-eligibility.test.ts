@@ -5,7 +5,7 @@ vi.mock('../environment', () => ({
   environment: { ETF2L_API_ENDPOINT: 'https://api.etf2l.org' },
 }))
 
-type Match = { division: string | null; competitionId?: number }
+interface Match {\n  division: string | null\n  competitionId?: number\n}
 
 function response(matches: Match[], lastPage = 1) {
   return new Response(
