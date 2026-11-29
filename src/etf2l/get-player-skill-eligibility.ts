@@ -287,7 +287,7 @@ function collectSeasonExperience(matches: PlayerMatch[]): SeasonExperience[] {
 
     if (isPlayoffRound(match.round)) {
       season.playoffMatches++
-      if (/grand\s*final/i.test(match.round ?? '')) season.grandFinal = true
+      if (/grand.?final/i.test(match.round ?? '')) season.grandFinal = true
     }
   }
 
@@ -306,7 +306,7 @@ function isCup(match: Etf2lMatch): boolean {
 }
 
 function isPlayoffRound(round: string | null | undefined): boolean {
-  return /playoff|quarter.?final|semi.?final|grand.?final|\bfinal\b/i.test(round ?? '')
+  return /play.?off|quarter.?final|semi.?final|grand.?final|\bfinals?\b/i.test(round ?? '')
 }
 
 function levelForDivision(division: string, teamType: TeamType): 1 | 2 | 3 | 4 | 5 | undefined {
