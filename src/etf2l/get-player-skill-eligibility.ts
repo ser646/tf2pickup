@@ -51,8 +51,8 @@ export async function getPlayerSkillEligibility(playerId: number): Promise<Etf2l
   const signal = AbortSignal.timeout(30_000)
 
   for (let page = 1; ; page++) {
-    const matches = await fetchMatchPage(playerId, page, signal)
-    const latest = matches
+    const pageResult = await fetchMatchPage(playerId, page, signal)
+    const latest = pageResult.matches
       .filter(match => !isCup(match))
       .map(match => {
         const division =
@@ -78,7 +78,7 @@ export async function getPlayerSkillEligibility(playerId: number): Promise<Etf2l
       }
     }
 
-    if (page >= (matches.lastPage ?? page)) break
+    if (page >= (pageResult.lastPage ?? page)) break
   }
 
   return { maxLevel: 1, qualifyingMatches: 0 }
