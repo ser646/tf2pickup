@@ -23,9 +23,12 @@ describe('getVerifiedSkillMaxLevel', () => {
     [3, 1],
     [4, 1],
     [5, 1],
-  ] as const)('uses v2 verified level %i when a qualifying match exists', (maxLevel, matches) => {
-    expect(getVerifiedSkillMaxLevel({ apiVersion: 2, maxLevel, qualifyingMatches: matches })).toBe(
-      maxLevel,
-    )
-  })
+  ] as const)(
+    'uses v2 verified level %i when a qualifying match exists',
+    (maxLevel, matches) => {
+      expect(
+        getVerifiedSkillMaxLevel({ apiVersion: 2, maxLevel, qualifyingMatches: matches }),
+      ).toBe(maxLevel)
+    },
+  )
 })
