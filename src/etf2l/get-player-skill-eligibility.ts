@@ -143,7 +143,10 @@ export async function getPlayerSkillEligibility(
     if (!isCurrentSeason && !isPreviousActiveSeason && !isLowestTierSeason) continue
 
     let level = isCurrentSeason || isPreviousActiveSeason ? season.highestLevel : 2
-    if ((isCurrentSeason || isPreviousActiveSeason) && (season.playoffMatches >= 3 || season.grandFinal)) {
+    if (
+      (isCurrentSeason || isPreviousActiveSeason) &&
+      (season.playoffMatches >= 3 || season.grandFinal)
+    ) {
       level = Math.min(5, level + 1) as 1 | 2 | 3 | 4 | 5
     }
 
@@ -164,9 +167,7 @@ export async function getPlayerSkillEligibility(
       division: candidateDivision,
       matches: season.matchCount,
       label:
-        season.teamType === '9on9'
-          ? candidateDivision + ' (Highlander → 6v6)'
-          : candidateDivision,
+        season.teamType === '9on9' ? candidateDivision + ' (Highlander → 6v6)' : candidateDivision,
     })
   }
 
