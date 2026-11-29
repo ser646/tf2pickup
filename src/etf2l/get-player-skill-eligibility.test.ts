@@ -74,7 +74,7 @@ describe('getPlayerSkillEligibility', () => {
     ['Division 3', 3],
     ['Div 3', 3],
     ['Division 4', 3],
-    ['Open', 1],
+    ['Open', 2],
     ['Low', 2],
     ['Fresh', 2],
     ['Division 5', 2],
