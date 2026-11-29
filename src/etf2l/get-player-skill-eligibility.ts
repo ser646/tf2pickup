@@ -65,7 +65,6 @@ export interface Etf2lSkillEligibility {
   qualifyingMatches: number
 }
 
-const matchesPerPage = 50
 const pagesToCheck = 20
 const concurrentRequests = 8
 const twoYearsInSeconds = 2 * 365.25 * 24 * 60 * 60
@@ -229,7 +228,6 @@ async function fetchMatchPage(
     team_type: teamType === '9on9' ? 'Highlander' : '6on6',
     scheduled: '0',
     page: String(page),
-    limit: String(matchesPerPage),
   })
   if (playerId !== undefined) params.append('players', String(playerId))
 
