@@ -46,22 +46,33 @@ describe('getVerifiedSkillMaxLevel', () => {
     ).toBe(1)
   })
 
-  it('allows a current rostered division even when the player has no matches yet', () => {
+  it('rejects cached results from the previous highest-division algorithm', () => {
     expect(
       getVerifiedSkillMaxLevel({
         apiVersion: 2,
         verificationVersion: 4,
+        maxLevel: 5,
+        qualifyingMatches: 12,
+      }),
+    ).toBe(1)
+  })
+
+  it('accepts verification results from the latest-match algorithm', () => {
+    expect(
+      getVerifiedSkillMaxLevel({
+        apiVersion: 2,
+        verificationVersion: 5,
         maxLevel: 4,
         qualifyingMatches: 0,
       }),
     ).toBe(4)
   })
 
-  it('does not unlock higher levels when the current verification found no qualifying match', () => {
+  it('does not unlock higher levels when no ranked match was found', () => {
     expect(
       getVerifiedSkillMaxLevel({
         apiVersion: 2,
-        verificationVersion: 4,
+        verificationVersion: 5,
         maxLevel: 1,
         qualifyingMatches: 0,
       }),
@@ -79,7 +90,7 @@ describe('getVerifiedSkillMaxLevel', () => {
       expect(
         getVerifiedSkillMaxLevel({
           apiVersion: 2,
-          verificationVersion: 4,
+          verificationVersion: 5,
           maxLevel,
           qualifyingMatches: matches,
         }),
