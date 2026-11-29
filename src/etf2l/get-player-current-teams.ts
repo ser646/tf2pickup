@@ -54,7 +54,13 @@ export async function getPlayerCurrentTeams(steamId: SteamId64): Promise<Etf2lCu
   }
   if (!response.ok) return []
 
-  const data = fullPlayerResponseSchema.safeParse(await response.json())
+  let body: unknown
+  try {
+    body = await response.json()
+  } catch {
+    return []
+  }
+  const data = fullPlayerResponseSchema.safeParse(body)
   if (!data.success) return []
   const player = 'player' in data.data ? data.data.player : data.data.response.player
   const teams = Array.isArray(player.teams) ? player.teams : Object.values(player.teams ?? {})
