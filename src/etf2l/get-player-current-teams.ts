@@ -7,9 +7,9 @@ const divisionSchema = z.union([z.string(), z.object({ name: z.string() }).loose
 
 const competitionSchema = z
   .object({
-    category: z.string().optional(),
-    competition: z.string().optional(),
-    name: z.string().optional(),
+    category: z.string().nullable().optional(),
+    competition: z.string().nullable().optional(),
+    name: z.string().nullable().optional(),
     division: divisionSchema.nullable().optional(),
   })
   .loose()
@@ -22,19 +22,22 @@ const competitionsSchema = z.union([
 const teamSchema = z
   .object({
     type: z.string(),
-    competitions: competitionsSchema.optional(),
+    competitions: competitionsSchema.nullable().optional(),
   })
   .loose()
 
 const teamsSchema = z.union([z.array(teamSchema), z.record(z.string(), teamSchema)])
 
-const fullPlayerResponseSchema = z.object({
-  player: z
-    .object({
-      teams: teamsSchema.optional(),
-    })
-    .loose(),
-})
+const playerSchema = z
+  .object({
+    teams: teamsSchema.optional(),
+  })
+  .loose()
+
+const fullPlayerResponseSchema = z.union([
+  z.object({ player: playerSchema }).loose(),
+  z.object({ response: z.object({ player: playerSchema }).loose() }).loose(),
+])
 
 export interface Etf2lCurrentTeam {
   teamType: '6on6' | '9on9'
@@ -51,9 +54,8 @@ export async function getPlayerCurrentTeams(steamId: SteamId64): Promise<Etf2lCu
   }
 
   const data = await fullPlayerResponseSchema.parseAsync(await response.json())
-  const teams = Array.isArray(data.player.teams)
-    ? data.player.teams
-    : Object.values(data.player.teams ?? {})
+  const player = 'player' in data ? data.player : data.response.player
+  const teams = Array.isArray(player.teams) ? player.teams : Object.values(player.teams ?? {})
   const currentTeams: Etf2lCurrentTeam[] = []
 
   for (const team of teams) {
