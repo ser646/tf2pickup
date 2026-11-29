@@ -30,7 +30,7 @@ const skillLevels = [
     value: 2,
     label: 'Beginner',
     description:
-      'You know the class basics and 6v6 rules, but are still learning positioning, rotations and teamplay. Roughly comparable to ETF2L Low.',
+      'You know the class basics and 6v6 rules, but are still learning positioning, rotations and teamplay. Roughly comparable to ETF2L Open / Low.',
     color:
       'border-blue-500/50 bg-blue-500/15 text-blue-300 peer-checked:border-blue-400 peer-checked:bg-blue-600 peer-checked:text-white',
   },
