@@ -30,7 +30,7 @@ const skillLevels = [
     value: 2,
     label: 'Beginner',
     description:
-      'You know the class basics and 6v6 rules, but are still learning positioning, rotations and teamplay. Roughly comparable to an entry-level league player (Open).',
+      'You know the class basics and 6v6 rules, but are still learning positioning, rotations and teamplay. Roughly comparable to ETF2L Low.',
     color:
       'border-blue-500/50 bg-blue-500/15 text-blue-300 peer-checked:border-blue-400 peer-checked:bg-blue-600 peer-checked:text-white',
   },
@@ -38,7 +38,7 @@ const skillLevels = [
     value: 3,
     label: 'Familiar',
     description:
-      'You have some pickup or scrim experience. You understand your role, basic rotations, positioning and communication. Roughly in the lower-to-mid league range.',
+      'You have some pickup or scrim experience. You understand your role, basic rotations, positioning and communication. Roughly comparable to ETF2L Mid.',
     color:
       'border-yellow-500/50 bg-yellow-500/15 text-yellow-300 peer-checked:border-yellow-400 peer-checked:bg-yellow-600 peer-checked:text-white',
   },
@@ -52,9 +52,9 @@ const skillLevels = [
   },
   {
     value: 5,
-    label: 'Advanced',
+    label: 'Professional',
     description:
-      'You have extensive high-level 6v6 experience, strong gamesense and consistently effective decision-making. Roughly around Premiership level.',
+      'You have extensive high-level 6v6 experience, strong gamesense and consistently effective decision-making. Roughly comparable to ETF2L Premiership.',
     color:
       'border-red-500/50 bg-red-500/15 text-red-300 peer-checked:border-red-400 peer-checked:bg-red-600 peer-checked:text-white',
   },
@@ -125,7 +125,9 @@ export async function SkillOnboardingDialog(props: {
                   : maxLevel >= 3
                     ? 'ETF2L verified: your latest match was in Mid / Division 3–4. Levels 1–3 are unlocked for every class.'
                     : maxLevel >= 2
-                      ? 'ETF2L verified: your latest match was in Open / Low. Levels 1–2 are unlocked for every class.'
+                      ? 'ETF2L verified: your latest match was in Low. Levels 1–2 are unlocked for every class.'
+                      : verification.qualifyingMatches > 0
+                      ? 'ETF2L verified: your latest match was in Open. Only Newbie is available.'
                       : 'ETF2L checked: no completed match in a recognized division was found. Only Newbie is available.'}
               {verification.highestDivision
                 ? ' Latest match division: ' + verification.highestDivision + '.'
@@ -251,9 +253,9 @@ export async function SkillOnboardingDialog(props: {
           </form>
 
           <p class="text-xs text-zinc-400">
-            These are self-assessed skill tags for each class in 6v6 pickups, not official ETF2L
-            divisions. The division examples above are only a rough guide, not an automatic
-            conversion.
+            These are self-assessed skill tags for each class in 6v6 pickups. ETF2L divisions set the
+            maximum available tag: Open → Newbie, Low → Beginner, Mid → Familiar, High / Division
+            1–2 → Experienced, Premiership → Professional.
           </p>
         </div>
       </dialog>
