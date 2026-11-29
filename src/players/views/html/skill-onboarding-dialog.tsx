@@ -89,7 +89,7 @@ export async function SkillOnboardingDialog(props: {
 
   const verification =
     player.etf2lSkillVerification?.apiVersion === 2 &&
-    player.etf2lSkillVerification.verificationVersion === 5
+    player.etf2lSkillVerification.verificationVersion === 6
       ? player.etf2lSkillVerification
       : undefined
   const maxLevel = getVerifiedSkillMaxLevel(verification)
