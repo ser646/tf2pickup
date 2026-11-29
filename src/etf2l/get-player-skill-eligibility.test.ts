@@ -120,6 +120,19 @@ describe('getPlayerSkillEligibility', () => {
     expect(fetch).toHaveBeenCalled()
   })
 
+  it('uses the current rostered division even when the player has no matches yet', async () => {
+    mockApi({}, { currentSeasons: { '6on6': 53, '9on9': 36 } })
+    await expect(
+      getPlayerSkillEligibility(123, [
+        { teamType: '6on6', seasonNumber: 53, division: 'Division 2' },
+      ]),
+    ).resolves.toEqual({
+      maxLevel: 4,
+      highestDivision: 'Division 2',
+      qualifyingMatches: 0,
+    })
+  })
+
   it('uses the ongoing season even when the player has fewer than three matches', async () => {
     mockApi(
       { '6on6': [match('6on6', 53, 'Division 3')] },
