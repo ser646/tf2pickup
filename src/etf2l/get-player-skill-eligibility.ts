@@ -5,12 +5,12 @@ import { Etf2lApiError } from './errors/etf2l-api.error'
 const matchSchema = z
   .object({
     division: z
-      .union([z.string(), z.object({ name: z.string() }).loose()])
+      .union([z.string(), z.object({ name: z.string().nullable() }).loose()])
       .nullable()
       .optional(),
     competition: z
       .object({
-        id: z.number().int().positive(),
+        id: z.number().int().positive().optional(),
         name: z.string().optional(),
         category: z.string().nullable().optional(),
         type: z.string().nullable().optional(),
