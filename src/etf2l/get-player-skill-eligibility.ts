@@ -128,8 +128,7 @@ export async function getPlayerSkillEligibility(
   const previousActiveSeasons = seasons
     .filter(
       season =>
-        season.matchCount >= 3 &&
-        currentSeasonByType.get(season.teamType) !== season.seasonNumber,
+        season.matchCount >= 3 && currentSeasonByType.get(season.teamType) !== season.seasonNumber,
     )
     .sort((a, b) => b.latestMatchTime - a.latestMatchTime)
     .slice(0, 3)
@@ -183,7 +182,9 @@ async function getCurrentSeasonNumber(
   const { matches } = await fetchMatchPage(teamType, 1, signal)
   return matches
     .filter(match => !isCup(match))
-    .map(match => getSeasonNumber((match.competition?.name ?? '') + ' ' + (match.competition?.category ?? '')))
+    .map(match =>
+      getSeasonNumber((match.competition?.name ?? '') + ' ' + (match.competition?.category ?? '')),
+    )
     .find((season): season is number => season !== undefined)
 }
 
@@ -202,7 +203,9 @@ async function getPlayerMatches(
       (_, index) => start + index,
     )
     const batch = await Promise.all(
-      pageNumbers.map(async page => (await fetchMatchPage(teamType, page, signal, playerId)).matches),
+      pageNumbers.map(
+        async page => (await fetchMatchPage(teamType, page, signal, playerId)).matches,
+      ),
     )
     pages.push(...batch)
   }
@@ -239,7 +242,9 @@ function collectSeasonExperience(matches: PlayerMatch[]): SeasonExperience[] {
 
   for (const match of matches) {
     if (isCup(match)) continue
-    const seasonNumber = getSeasonNumber((match.competition?.name ?? '') + ' ' + (match.competition?.category ?? ''))
+    const seasonNumber = getSeasonNumber(
+      (match.competition?.name ?? '') + ' ' + (match.competition?.category ?? ''),
+    )
     if (seasonNumber === undefined) continue
 
     const key = match.teamType + ':' + String(seasonNumber)
@@ -294,7 +299,11 @@ function isPlayoffRound(round: string | null | undefined): boolean {
 }
 
 function levelForDivision(division: string, teamType: TeamType): 1 | 2 | 3 | 4 | 5 | undefined {
-  const normalized = division.trim().toLowerCase().replace(/[._-]+/g, ' ').replace(/\s+/g, ' ')
+  const normalized = division
+    .trim()
+    .toLowerCase()
+    .replace(/[._-]+/g, ' ')
+    .replace(/\s+/g, ' ')
   if (teamType === '9on9') {
     if (/\b(prem|premiership)\b/.test(normalized)) return 4
     if (/\b(high|div(?:ision)?\s*1[a-z]?)\b/.test(normalized)) return 3
