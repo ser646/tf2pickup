@@ -116,7 +116,7 @@ describe('getPlayerSkillEligibility', () => {
 
     const requestUrl = new URL(String(fetch.mock.calls[0][0]))
     expect(requestUrl.pathname).toBe('/matches')
-    expect(requestUrl.searchParams.get('players')).toBe('130978')
+    expect(requestUrl.searchParams.get('players[]')).toBe('130978')
     expect(requestUrl.searchParams.get('scheduled')).toBe('0')
     expect(requestUrl.searchParams.get('limit')).toBe('100')
     expect(requestUrl.searchParams.has('team_type')).toBe(false)
