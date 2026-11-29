@@ -81,9 +81,7 @@ describe('JoinGameButton', () => {
       }
       const html = await JoinGameButton({ game, actor })
       const link = parse(html).querySelector('.join-game-button')
-      expect(link?.getAttribute('href')).toBe(
-        'steam://connect/203.0.113.10:27015/abc',
-      )
+      expect(link?.getAttribute('href')).toBe('steam://connect/203.0.113.10:27015/abc')
     })
 
     it('resolves dynamic DNS at render time instead of pinning the hostname', async () => {

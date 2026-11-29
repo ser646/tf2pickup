@@ -17,9 +17,7 @@ const parseConnectString = (connect: string): SteamConnect | undefined => {
   }
 }
 
-export const connectStringToLink = async (
-  connectString: string,
-): Promise<string | undefined> => {
+export const connectStringToLink = async (connectString: string): Promise<string | undefined> => {
   const connect = parseConnectString(connectString)
   if (!connect) return undefined
 

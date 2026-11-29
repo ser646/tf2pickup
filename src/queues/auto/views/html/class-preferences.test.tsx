@@ -175,11 +175,7 @@ describe('ClassPreferences', () => {
         queue: new ObjectId() as QueueId,
         id: 'soldier-1',
         gameClass: Tf2ClassName.soldier,
-        availableClasses: [
-          Tf2ClassName.soldier,
-          Tf2ClassName.scout,
-          Tf2ClassName.medic,
-        ],
+        availableClasses: [Tf2ClassName.soldier, Tf2ClassName.scout, Tf2ClassName.medic],
         player: { steamId: '76561198000000003' as SteamId64, name: 'Flexible', avatarUrl: '' },
         ready: false,
       },
@@ -204,7 +200,9 @@ describe('ClassPreferences', () => {
       ),
     )
 
-    expect(html.querySelector('button[data-class-primary-join="scout-1"]:not([disabled])')).not.toBeNull()
+    expect(
+      html.querySelector('button[data-class-primary-join="scout-1"]:not([disabled])'),
+    ).not.toBeNull()
   })
 
   it('renders the original heading unchanged for signed-out viewers', () => {

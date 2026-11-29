@@ -116,9 +116,7 @@ describe('QueueSlot', () => {
         },
         availableClasses: [Tf2ClassName.medic, Tf2ClassName.soldier],
       } as QueueSlotModel
-      const html = parse(
-        await QueueSlot({ slot: flexibleSlot, defaultSkill: undefined }),
-      )
+      const html = parse(await QueueSlot({ slot: flexibleSlot, defaultSkill: undefined }))
 
       const icon = html.querySelector('.player-name-link .player-also-available')
       expect(icon).not.toBeNull()
