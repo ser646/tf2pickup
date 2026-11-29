@@ -100,6 +100,7 @@ export async function SkillOnboardingDialog(props: {
   return (
     <>
       <dialog
+        data-skill-onboarding-dialog
         id={id}
         class="m-auto max-h-[calc(100vh-48px)] w-[min(100%-32px,720px)] overflow-y-auto rounded-lg border border-zinc-700 bg-zinc-950 p-6 text-zinc-100 shadow-2xl backdrop:bg-black/75"
         aria-labelledby="skill-onboarding-title"
@@ -256,48 +257,6 @@ export async function SkillOnboardingDialog(props: {
           </p>
         </div>
       </dialog>
-      <script>{`
-        const dialog = document.getElementById('${id}');
-        if (dialog && !dialog.open) dialog.showModal();
-
-        const form = dialog?.querySelector('[data-skill-form]');
-        form?.addEventListener('submit', event => {
-          const fieldsets = [...form.querySelectorAll('[data-skill-fieldset]')];
-          const missing = fieldsets.filter(
-            fieldset => !fieldset.querySelector('input[type="radio"]:checked'),
-          );
-
-          const summary = form.querySelector('[data-skill-validation-summary]');
-          if (summary) summary.classList.toggle('hidden', missing.length === 0);
-
-          for (const fieldset of fieldsets) {
-            const error = fieldset.querySelector('[data-skill-error]');
-            if (error) error.classList.toggle('hidden', !missing.includes(fieldset));
-            fieldset.classList.toggle('border-red-500', missing.includes(fieldset));
-          }
-
-          if (missing.length > 0) {
-            event.preventDefault();
-            missing[0].focus();
-            missing[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
-          }
-        });
-
-        form?.addEventListener('change', event => {
-          const input = event.target;
-          if (!(input instanceof HTMLInputElement) || input.type !== 'radio') return;
-          const fieldset = input.closest('[data-skill-fieldset]');
-          if (!fieldset) return;
-          const error = fieldset.querySelector('[data-skill-error]');
-          if (error) error.classList.add('hidden');
-          fieldset.classList.remove('border-red-500');
-          const missing = [...form.querySelectorAll('[data-skill-fieldset]')].some(
-            group => !group.querySelector('input[type="radio"]:checked'),
-          );
-          const summary = form.querySelector('[data-skill-validation-summary]');
-          if (summary) summary.classList.toggle('hidden', !missing);
-        });
-      `}</script>
     </>
   )
 }
