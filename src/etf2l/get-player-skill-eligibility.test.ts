@@ -63,8 +63,7 @@ function mockApi(
 ) {
   const fetch = vi.fn().mockImplementation((input: string | URL) => {
     const url = new URL(String(input))
-    const teamType =
-      url.searchParams.get('team_type') === 'Highlander' ? '9on9' : '6on6'
+    const teamType = url.searchParams.get('team_type') === 'Highlander' ? '9on9' : '6on6'
     const isPlayerQuery = url.searchParams.has('players')
     if (!isPlayerQuery) {
       const currentSeason = options.currentSeasons?.[teamType]
@@ -307,7 +306,9 @@ describe('getPlayerSkillEligibility', () => {
     expect(playerRequests.every(url => url.searchParams.has('players[]') === false)).toBe(true)
     expect(playerRequests.every(url => !url.searchParams.has('limit'))).toBe(true)
     expect(playerRequests.some(url => url.searchParams.get('team_type') === '6on6')).toBe(true)
-    expect(playerRequests.some(url => url.searchParams.get('team_type') === 'Highlander')).toBe(true)
+    expect(playerRequests.some(url => url.searchParams.get('team_type') === 'Highlander')).toBe(
+      true,
+    )
     expect(playerRequests.some(url => url.searchParams.get('page') === '2')).toBe(true)
   })
 })
