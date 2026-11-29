@@ -133,7 +133,7 @@ export default routes(async app => {
       }
 
       try {
-        const currentTeams = await etf2l.getPlayerCurrentTeams(steamId)
+        const currentTeams = await etf2l.getPlayerCurrentTeams(profile.id)
         const eligibility = await etf2l.getPlayerSkillEligibility(profile.id, currentTeams)
         await players.update(
           steamId,
@@ -150,7 +150,8 @@ export default routes(async app => {
           {},
           steamId,
         )
-      } catch {
+      } catch (error) {
+        request.log.error({ err: error }, 'Failed to verify ETF2L skill history')
         request.flash(
           'error',
           'ETF2L is unavailable. Newbie is always available; verify ETF2L history to unlock more levels.',
