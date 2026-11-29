@@ -21,9 +21,6 @@
       border-color: var(--color-zinc-600);
       background: var(--color-surface-hover);
     }
-    transition:
-      color 120ms ease,
-      opacity 120ms ease;
 
     &.queue-class-heading-primary {
       color: var(--color-emerald-300);
