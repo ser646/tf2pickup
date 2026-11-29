@@ -10,7 +10,7 @@ const playerId = 82350
 afterEach(() => vi.unstubAllGlobals())
 
 describe('getPlayerCurrentTeams', () => {
-  it('reads the latest regular-season division for 6v6 and Highlander', async () => {
+  it('reads the latest regular-season division from the ETF2L V2 player response', async () => {
     const fetch = vi.fn().mockResolvedValue(
       new Response(
         JSON.stringify({
@@ -59,7 +59,7 @@ describe('getPlayerCurrentTeams', () => {
       { teamType: '9on9', seasonNumber: 36, division: 'Premiership' },
     ])
     expect(String(fetch.mock.calls[0]?.[0])).toBe(
-      'https://api.etf2l.org/player/82350/full',
+      'https://api.etf2l.org/player/82350',
     )
   })
 
