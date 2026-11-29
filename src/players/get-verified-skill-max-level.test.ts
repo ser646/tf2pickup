@@ -46,6 +46,25 @@ describe('getVerifiedSkillMaxLevel', () => {
     ).toBe(1)
   })
 
+  it('does not unlock higher levels with fewer than three qualifying matches', () => {
+    expect(
+      getVerifiedSkillMaxLevel({
+        apiVersion: 2,
+        verificationVersion: 4,
+        maxLevel: 4,
+        qualifyingMatches: 1,
+      }),
+    ).toBe(1)
+    expect(
+      getVerifiedSkillMaxLevel({
+        apiVersion: 2,
+        verificationVersion: 4,
+        maxLevel: 4,
+        qualifyingMatches: 2,
+      }),
+    ).toBe(1)
+  })
+
   it('does not unlock higher levels when the current verification found no qualifying match', () => {
     expect(
       getVerifiedSkillMaxLevel({
@@ -58,10 +77,10 @@ describe('getVerifiedSkillMaxLevel', () => {
   })
 
   it.each([
-    [2, 1],
-    [3, 1],
-    [4, 1],
-    [5, 1],
+    [2, 3],
+    [3, 3],
+    [4, 3],
+    [5, 3],
   ] as const)(
     'uses the current verified level %i when a qualifying match exists',
     (maxLevel, matches) => {
