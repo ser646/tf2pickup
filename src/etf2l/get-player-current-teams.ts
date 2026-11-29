@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { environment } from '../environment'
 
-const divisionSchema = z.union([z.string(), z.object({ name: z.string() }).loose()])
+const divisionSchema = z.union([z.string(), z.object({ name: z.string().nullable() }).loose()])
 
 const competitionSchema = z
   .object({
