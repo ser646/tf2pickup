@@ -44,16 +44,22 @@ export async function QueueSlot(props: {
     slotContent = <PlayerInfo {...props} />
   }
 
-  const alternativePlayers = props.slot.player
-    ? []
-    : (props.allSlots ?? [props.slot])
-        .filter(
-          candidate =>
-            candidate.player &&
-            candidate.gameClass !== props.slot.gameClass &&
-            (candidate.availableClasses ?? [candidate.gameClass]).includes(props.slot.gameClass),
-        )
-        .sort((a, b) => a.player!.name.localeCompare(b.player!.name))
+  const allSlots = props.allSlots ?? [props.slot]
+  const firstFreeSlotForClass = allSlots.find(
+    candidate => candidate.gameClass === props.slot.gameClass && !candidate.player,
+  )
+  const isFirstFreeSlotForClass = firstFreeSlotForClass?.id === props.slot.id
+  const alternativePlayers =
+    !props.slot.player && isFirstFreeSlotForClass
+      ? allSlots
+          .filter(
+            candidate =>
+              candidate.player &&
+              candidate.gameClass !== props.slot.gameClass &&
+              (candidate.availableClasses ?? [candidate.gameClass]).includes(props.slot.gameClass),
+          )
+          .sort((a, b) => a.player!.name.localeCompare(b.player!.name))
+      : []
 
   return (
     <div
