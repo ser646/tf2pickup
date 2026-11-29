@@ -85,6 +85,12 @@ export async function getPlayerSkillEligibility(\n  playerId: number,\n  current
       return seasonNumber ? [[teamType, seasonNumber] as const] : []
     }),
   )
+  const candidates: Array<{
+    level: 1 | 2 | 3 | 4 | 5
+    division: string
+    matches: number
+    label: string
+  }> = []
   for (const currentTeam of currentTeams) {
     const currentSeason = currentSeasonByType.get(currentTeam.teamType)
     if (currentSeason === undefined || currentSeason !== currentTeam.seasonNumber) continue
@@ -94,7 +100,7 @@ export async function getPlayerSkillEligibility(\n  playerId: number,\n  current
       currentTeam.teamType === '9on9'
         ? currentTeam.division + ' (Highlander → 6v6)'
         : currentTeam.division
-    currentTeamCandidates.push({
+    candidates.push({
       level,
       division: currentTeam.division,
       matches: 0,
@@ -112,14 +118,6 @@ export async function getPlayerSkillEligibility(\n  playerId: number,\n  current
     .sort((a, b) => b.latestMatchTime - a.latestMatchTime)
     .slice(0, 3)
   const previousActiveSeasonKeys = new Set(previousActiveSeasons.map(season => season.key))
-  const candidates: Array<{
-    level: 1 | 2 | 3 | 4 | 5
-    division: string
-    matches: number
-    label: string
-  }> = []
-  const currentTeamCandidates: typeof candidates = []
-
   for (const season of seasons) {
     if (!season.highestDivision) continue
     const isCurrentSeason = currentSeasonByType.get(season.teamType) === season.seasonNumber
@@ -152,7 +150,6 @@ export async function getPlayerSkillEligibility(\n  playerId: number,\n  current
     })
   }
 
-  candidates.push(...currentTeamCandidates)
   const highest = candidates.sort((a, b) => b.level - a.level || b.matches - a.matches)[0]
   return highest
     ? {
