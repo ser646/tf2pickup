@@ -44,7 +44,6 @@ function initSkillSpinner(spinner: HTMLElement) {
 
 onLoadWithAttr('data-skill-spinner', initSkillSpinner)
 
-
 function initSkillOnboardingDialog(element: HTMLElement) {
   if (!(element instanceof HTMLDialogElement)) return
   if (!element.open) element.showModal()
@@ -54,7 +53,9 @@ function initSkillOnboardingDialog(element: HTMLElement) {
   form.dataset['skillValidationInitialized'] = 'true'
 
   form.addEventListener('submit', event => {
-    const fieldsets = Array.from(form.querySelectorAll<HTMLFieldSetElement>('[data-skill-fieldset]'))
+    const fieldsets = Array.from(
+      form.querySelectorAll<HTMLFieldSetElement>('[data-skill-fieldset]'),
+    )
     const missing = fieldsets.filter(
       fieldset => !fieldset.querySelector('input[type="radio"]:checked'),
     )
