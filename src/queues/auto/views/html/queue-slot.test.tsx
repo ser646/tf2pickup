@@ -67,15 +67,27 @@ describe('QueueSlot', () => {
         availableClasses: [Tf2ClassName.medic, Tf2ClassName.soldier],
       } as QueueSlotModel
 
-      const html = await QueueSlot({
+      const secondEmptySlot = {
+        ...emptySlot,
+        id: 'soldier-1' as QueueSlotId,
+      }
+      const allSlots = [emptySlot, secondEmptySlot, flexibleSlot]
+      const firstSlotHtml = await QueueSlot({
         slot: emptySlot,
-        allSlots: [emptySlot, flexibleSlot],
+        allSlots,
+        defaultSkill: undefined,
+      })
+      const secondSlotHtml = await QueueSlot({
+        slot: secondEmptySlot,
+        allSlots,
         defaultSkill: undefined,
       })
 
-      const alternate = parse(html).querySelector('.queue-slot-alternates')
-      expect(alternate).not.toBeNull()
-      expect(alternate?.text).toContain('Flexible Player')
+      const firstAlternate = parse(firstSlotHtml).querySelector('.queue-slot-alternates')
+      const secondAlternate = parse(secondSlotHtml).querySelector('.queue-slot-alternates')
+      expect(firstAlternate).not.toBeNull()
+      expect(firstAlternate?.text).toContain('Flexible Player')
+      expect(secondAlternate).toBeNull()
     })
 
     it('renders no join button', async () => {
