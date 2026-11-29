@@ -16,7 +16,7 @@ const matchSchema = z
       .loose()
       .nullable()
       .optional(),
-    time: z.number().int().nullable().optional(),
+    time: z.union([z.number(), z.string()]).nullable().optional(),
   })
   .loose()
 
@@ -24,7 +24,7 @@ const matchesResponseSchema = z.object({
   results: z
     .object({
       data: z.array(matchSchema),
-      last_page: z.number().int().positive(),
+      last_page: z.number().int().positive().optional(),
     })
     .loose(),
 })
@@ -106,7 +106,7 @@ async function fetchMatchPage(
   return { matches: data.results.data, lastPage: data.results.last_page }
 }
 
-function isCup(match: Etf2lMatch): boolean {
+function matchTimestamp(time: number | string | null | undefined): number | undefined {\n  if (typeof time === 'number' && Number.isFinite(time)) return time\n  if (typeof time === 'string') {\n    const parsed = Date.parse(time)\n    if (Number.isFinite(parsed)) return parsed\n  }\n  return undefined\n}\n\nfunction isCup(match: Etf2lMatch): boolean {
   const name = match.competition?.name?.toLowerCase() ?? ''
   const category = match.competition?.category?.toLowerCase() ?? ''
   return name.includes('cup') || category.includes('cup') || name.includes('nations')
