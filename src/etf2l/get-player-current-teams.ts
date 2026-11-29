@@ -1,7 +1,6 @@
 import { z } from 'zod'
 import type { SteamId64 } from '../shared/types/steam-id-64'
 import { environment } from '../environment'
-import { Etf2lApiError } from './errors/etf2l-api.error'
 
 const divisionSchema = z.union([z.string(), z.object({ name: z.string() }).loose()])
 
@@ -47,14 +46,17 @@ export interface Etf2lCurrentTeam {
 
 export async function getPlayerCurrentTeams(steamId: SteamId64): Promise<Etf2lCurrentTeam[]> {
   const url = environment.ETF2L_API_ENDPOINT + '/player/' + steamId + '/full'
-  const response = await fetch(url, { signal: AbortSignal.timeout(10_000) })
-  if (response.status === 404) return []
-  if (!response.ok) {
-    throw new Etf2lApiError(url, response, String(response.status) + ' ' + response.statusText)
+  let response: Response
+  try {
+    response = await fetch(url, { signal: AbortSignal.timeout(10_000) })
+  } catch {
+    return []
   }
+  if (!response.ok) return []
 
-  const data = await fullPlayerResponseSchema.parseAsync(await response.json())
-  const player = 'player' in data ? data.player : data.response.player
+  const data = fullPlayerResponseSchema.safeParse(await response.json())
+  if (!data.success) return []
+  const player = 'player' in data.data ? data.data.player : data.data.response.player
   const teams = Array.isArray(player.teams) ? player.teams : Object.values(player.teams ?? {})
   const currentTeams: Etf2lCurrentTeam[] = []
 
