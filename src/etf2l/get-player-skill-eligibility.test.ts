@@ -13,7 +13,9 @@ function response(matches: Match[], lastPage = 1) {
       results: {
         data: matches.map((match, index) => ({
           id: index + 1,
-          competition: { id: match.competitionId ?? 1 },
+          ...(match.competitionId && match.competitionId > 0
+            ? { competition: { id: match.competitionId } }
+            : {}),
           division: match.division,
         })),
         last_page: lastPage,
