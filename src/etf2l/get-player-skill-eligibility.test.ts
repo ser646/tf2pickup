@@ -162,15 +162,9 @@ describe('getPlayerSkillEligibility', () => {
     mockApi(
       {
         '6on6': [
-          ...Array.from({ length: 3 }, (_, i) =>
-            match('6on6', 50, 'Unranked', { id: i + 1 }),
-          ),
-          ...Array.from({ length: 3 }, (_, i) =>
-            match('6on6', 51, 'Unranked', { id: i + 11 }),
-          ),
-          ...Array.from({ length: 3 }, (_, i) =>
-            match('6on6', 52, 'Unranked', { id: i + 21 }),
-          ),
+          ...Array.from({ length: 3 }, (_, i) => match('6on6', 50, 'Unranked', { id: i + 1 })),
+          ...Array.from({ length: 3 }, (_, i) => match('6on6', 51, 'Unranked', { id: i + 11 })),
+          ...Array.from({ length: 3 }, (_, i) => match('6on6', 52, 'Unranked', { id: i + 21 })),
           match('6on6', 49, 'Open'),
         ],
       },
