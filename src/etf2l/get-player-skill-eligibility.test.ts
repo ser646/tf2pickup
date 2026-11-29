@@ -238,6 +238,26 @@ describe('getPlayerSkillEligibility', () => {
     vi.useRealTimers()
   })
 
+  it.each([
+    ['High', 3],
+    ['Mid', 2],
+    ['Division 1', 3],
+    ['Division 2', 3],
+    ['Division 3', 2],
+    ['Low', 2],
+  ] as const)('converts Highlander %s experience to 6v6 skill level %i', async (division, maxLevel) => {
+    mockApi(
+      {
+        '9on9': [match('9on9', 36, division)],
+      },
+      { currentSeasons: { '6on6': 53, '9on9': 36 } },
+    )
+    await expect(getPlayerSkillEligibility(123)).resolves.toMatchObject({
+      maxLevel,
+      highestDivision: division + ' (Highlander → 6v6)',
+    })
+  })
+
   it('converts Highlander Premiership experience to 6v6 High', async () => {
     mockApi(
       {
