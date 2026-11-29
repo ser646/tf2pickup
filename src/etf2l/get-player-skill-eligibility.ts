@@ -12,6 +12,7 @@ const matchSchema = z
       .object({
         name: z.string().optional(),
         category: z.string().nullable().optional(),
+        type: z.string().nullable().optional(),
       })
       .loose()
       .nullable()
@@ -24,6 +25,7 @@ const matchesResponseSchema = z.object({
   results: z
     .object({
       data: z.array(matchSchema),
+      current_page: z.number().int().positive().optional(),
       last_page: z.number().int().positive().optional(),
     })
     .loose(),
@@ -41,59 +43,55 @@ export interface Etf2lSkillEligibility {
 const matchesPerPage = 100
 
 /**
- * Uses the division from the player's most recently played regular ETF2L match.
- * The latest match is selected across both 6v6 and Highlander, regardless of season.
+ * ETF2L API v2 documents "players" as an array query parameter and returns
+ * matches newest-first. We deliberately query both formats together so the
+ * newest official match wins, regardless of season or game mode.
  */
 export async function getPlayerSkillEligibility(playerId: number): Promise<Etf2lSkillEligibility> {
   const signal = AbortSignal.timeout(30_000)
-  const matchesByType = await Promise.all(
-    (['6on6', 'Highlander'] as const).map(teamType => getPlayerMatches(playerId, teamType, signal)),
-  )
 
-  const latest = matchesByType
-    .flat()
-    .filter(match => !isCup(match))
-    .map(match => {
-      const division =
-        typeof match.division === 'string' ? match.division : (match.division?.name ?? '')
-      const level = levelForDivision(division, match.teamType)
-      const time = matchTimestamp(match.time)
-      return level === undefined || time === undefined
-        ? undefined
-        : { division, level, time, teamType: match.teamType }
-    })
-    .filter((match): match is NonNullable<typeof match> => match !== undefined)
-    .sort((a, b) => b.time - a.time)[0]
+  for (let page = 1; ; page++) {
+    const matches = await fetchMatchPage(playerId, page, signal)
+    const latest = matches
+      .filter(match => !isCup(match))
+      .map(match => {
+        const division =
+          typeof match.division === 'string' ? match.division : (match.division?.name ?? '')
+        const teamType = teamTypeForMatch(match)
+        const level = teamType ? levelForDivision(division, teamType) : undefined
+        const time = matchTimestamp(match.time)
+        return level === undefined || time === undefined
+          ? undefined
+          : { division, level, time, teamType }
+      })
+      .filter((match): match is NonNullable<typeof match> => match !== undefined)
+      .sort((a, b) => b.time - a.time)[0]
 
-  if (!latest) return { maxLevel: 1, qualifyingMatches: 0 }
+    if (latest) {
+      return {
+        maxLevel: latest.level,
+        highestDivision:
+          latest.teamType === 'Highlander'
+            ? latest.division + ' (Highlander → 6v6)'
+            : latest.division,
+        qualifyingMatches: 1,
+      }
+    }
 
-  return {
-    maxLevel: latest.level,
-    highestDivision:
-      latest.teamType === 'Highlander' ? latest.division + ' (Highlander → 6v6)' : latest.division,
-    qualifyingMatches: 1,
+    if (page >= (matches.lastPage ?? page)) break
   }
-}
 
-async function getPlayerMatches(
-  playerId: number,
-  teamType: TeamType,
-  signal: AbortSignal,
-): Promise<(Etf2lMatch & { teamType: TeamType })[]> {
-  const latestPage = await fetchMatchPage(playerId, teamType, 1, signal)
-  return latestPage.matches.map(match => ({ ...match, teamType }))
+  return { maxLevel: 1, qualifyingMatches: 0 }
 }
 
 async function fetchMatchPage(
   playerId: number,
-  teamType: TeamType,
   page: number,
   signal: AbortSignal,
-): Promise<{ matches: Etf2lMatch[] }> {
+): Promise<{ matches: Etf2lMatch[]; lastPage?: number }> {
   const params = new URLSearchParams({
-    team_type: teamType,
     scheduled: '0',
-    'players[]': String(playerId),
+    players: String(playerId),
     limit: String(matchesPerPage),
     page: String(page),
   })
@@ -104,7 +102,14 @@ async function fetchMatchPage(
   }
 
   const data = await matchesResponseSchema.parseAsync(await response.json())
-  return { matches: data.results.data }
+  return { matches: data.results.data, lastPage: data.results.last_page }
+}
+
+function teamTypeForMatch(match: Etf2lMatch): TeamType | undefined {
+  const type = match.competition?.type?.toLowerCase() ?? ''
+  if (type === '6v6' || type === '6on6' || type === '6 vs 6') return '6on6'
+  if (type === 'highlander') return 'Highlander'
+  return undefined
 }
 
 function matchTimestamp(time: number | string | null | undefined): number | undefined {
