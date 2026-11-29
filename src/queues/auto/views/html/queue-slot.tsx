@@ -44,6 +44,17 @@ export async function QueueSlot(props: {
     slotContent = <PlayerInfo {...props} />
   }
 
+  const alternativePlayers = props.slot.player
+    ? []
+    : (props.allSlots ?? [props.slot])
+        .filter(
+          candidate =>
+            candidate.player &&
+            candidate.gameClass !== props.slot.gameClass &&
+            (candidate.availableClasses ?? [candidate.gameClass]).includes(props.slot.gameClass),
+        )
+        .sort((a, b) => a.player!.name.localeCompare(b.player!.name))
+
   return (
     <div
       class={['queue-slot', isOwnSlot && 'queue-slot-own', isReadySlot && 'queue-slot-ready']}
@@ -52,6 +63,22 @@ export async function QueueSlot(props: {
       data-player={props.slot.player?.steamId}
     >
       {slotContent}
+      {!props.slot.player && alternativePlayers.length > 0 && (
+        <div
+          class="queue-slot-alternates"
+          aria-label={'Other players available for ' + props.slot.gameClass}
+        >
+          <span class="queue-slot-alternates-label">Also available</span>
+          <div class="queue-slot-alternates-list">
+            {alternativePlayers.map(({ player }) => (
+              <div class="queue-slot-alternate" title={player!.name}>
+                <img src={player!.avatarUrl} width="24" height="24" alt="" />
+                <span safe>{player!.name}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   )
 }
