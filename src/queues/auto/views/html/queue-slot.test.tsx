@@ -116,11 +116,48 @@ describe('QueueSlot', () => {
         },
         availableClasses: [Tf2ClassName.medic, Tf2ClassName.soldier],
       } as QueueSlotModel
-      const html = parse(await QueueSlot({ slot: flexibleSlot, defaultSkill: undefined }))
+      const html = parse(
+        await QueueSlot({
+          slot: flexibleSlot,
+          allSlots: [flexibleSlot, emptySlot],
+          defaultSkill: undefined,
+        }),
+      )
 
       const icon = html.querySelector('.player-name-link .player-also-available')
       expect(icon).not.toBeNull()
       expect(icon?.getAttribute('aria-label')).toBe('Also available: soldier')
+    })
+
+    it('does not show the flexible marker when every alternate class slot is occupied', async () => {
+      const flexibleSlot = {
+        ...emptySlot,
+        id: 'medic-0' as QueueSlotId,
+        gameClass: Tf2ClassName.medic,
+        player: {
+          steamId: '76561198000000003' as SteamId64,
+          name: 'Flexible Player',
+          avatarUrl: 'https://example.com/flexible.jpg',
+        },
+        availableClasses: [Tf2ClassName.medic, Tf2ClassName.soldier],
+      } as QueueSlotModel
+      const occupiedSoldier = {
+        ...emptySlot,
+        player: {
+          steamId: '76561198000000004' as SteamId64,
+          name: 'Soldier Player',
+          avatarUrl: 'https://example.com/soldier.jpg',
+        },
+      } as QueueSlotModel
+      const html = parse(
+        await QueueSlot({
+          slot: flexibleSlot,
+          allSlots: [flexibleSlot, occupiedSoldier],
+          defaultSkill: undefined,
+        }),
+      )
+
+      expect(html.querySelector('.player-name-link .player-also-available')).toBeNull()
     })
 
     it('shows the Newbie badge only for the class the player marked as Newbie', async () => {
