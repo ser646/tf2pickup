@@ -1,3 +1,5 @@
+import { lookup } from 'node:dns/promises'
+
 interface SteamConnect {
   server: string
   port?: number
@@ -15,14 +17,25 @@ const parseConnectString = (connect: string): SteamConnect | undefined => {
   }
 }
 
-// eslint-disable-next-line @typescript-eslint/require-await
-export const connectStringToLink = async (connectString: string): Promise<string | undefined> => {
+export const connectStringToLink = async (
+  connectString: string,
+): Promise<string | undefined> => {
   const connect = parseConnectString(connectString)
   if (!connect) return undefined
 
-  // Keep the configured public hostname in the Steam URL too. Resolving here
-  // would pin a dynamic address and make the link stale after an IP change.
-  let address = connect.server
+  let server = connect.server
+  // Steam's steam://connect handler expects an IP literal and silently ignores DNS
+  // hostnames. Resolve the configured hostname on every render instead of storing
+  // an IP, so dynamic DNS changes are picked up by newly generated Join links.
+  if (!/^\d{1,3}(?:\.\d{1,3}){3}$/.test(server)) {
+    try {
+      server = (await lookup(server, { family: 4 })).address
+    } catch {
+      return undefined
+    }
+  }
+
+  let address = server
   if (connect.port) address += ':' + String(connect.port)
   if (connect.password) address += '/' + connect.password
 

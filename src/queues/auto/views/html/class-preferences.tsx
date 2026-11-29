@@ -53,10 +53,25 @@ export function ClassPreferences(props: {
 
   const ownSlot = props.slots.find(slot => slot.player?.steamId === props.actor?.steamId)
   const classSlots = props.slots.filter(slot => slot.gameClass === props.gameClass)
+  const canMoveFlexiblePlayerHere = props.slots.some(slot => {
+    if (
+      !slot.player ||
+      slot.gameClass === props.gameClass ||
+      !(slot.availableClasses ?? [slot.gameClass]).includes(props.gameClass)
+    ) {
+      return false
+    }
+
+    return (slot.availableClasses ?? [slot.gameClass]).some(
+      alternateClass =>
+        alternateClass !== props.gameClass &&
+        props.slots.some(candidate => candidate.gameClass === alternateClass && !candidate.player),
+    )
+  })
   const primarySlot =
     (ownSlot?.gameClass === props.gameClass ? ownSlot : undefined) ??
     classSlots.find(slot => !slot.player) ??
-    classSlots[0]
+    (canMoveFlexiblePlayerHere ? classSlots[0] : undefined)
   const selected = ownSlot
     ? [...new Set([ownSlot.gameClass, ...(ownSlot.availableClasses ?? [])])]
     : []
@@ -87,7 +102,13 @@ export function ClassPreferences(props: {
         data-class-primary
         data-class-primary-join={primarySlot?.id}
         disabled={!!blocker || !primarySlot}
-        title={blocker ?? 'Select ' + props.gameClass + ' as your main class'}
+        title={
+          blocker ??
+          (primarySlot
+            ? 'Click to join as ' + props.gameClass
+            : 'No free slot or flexible player available for ' + props.gameClass)
+        }
+        aria-label={'Join as ' + props.gameClass}
       >
         <GameClassIcon gameClass={props.gameClass} size={32} />
         <span>{props.gameClass}</span>

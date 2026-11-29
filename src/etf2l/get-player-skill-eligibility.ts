@@ -41,12 +41,13 @@ export async function getPlayerSkillEligibility(playerId: number): Promise<Etf2l
 
   for (let page = 1; page <= Math.min(lastPage, pagesToCheck); page++) {
     const params = new URLSearchParams({
-      players: String(playerId),
       team_type: '6on6',
       scheduled: '0',
       limit: String(matchesPerPage),
       page: String(page),
     })
+    // ETF2L API v2 defines this as a string[] filter, serialized as players[].
+    params.append('players[]', String(playerId))
     const url = environment.ETF2L_API_ENDPOINT + '/matches?' + params.toString()
     const response = await fetch(url, { signal })
     if (!response.ok) {

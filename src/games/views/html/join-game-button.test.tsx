@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { parse } from 'node-html-parser'
+import { lookup } from 'node:dns/promises'
 import { JoinGameButton } from './join-game-button'
 import { GameState } from '../../../database/models/game.model'
 import type { GameNumber } from '../../../database/models/game.model'
@@ -11,6 +12,8 @@ import type { SteamId64 } from '../../../shared/types/steam-id-64'
 import { configuration } from '../../../configuration'
 import { HideServerInfoMode } from '../../../shared/types/hide-server-info-mode'
 import { players } from '../../../players'
+vi.mock('node:dns/promises', () => ({ lookup: vi.fn() }))
+
 vi.mock('../../../configuration', () => ({
   configuration: { get: vi.fn() },
 }))
@@ -41,6 +44,7 @@ const baseGame = {
 
 describe('JoinGameButton', () => {
   beforeEach(() => {
+    vi.mocked(lookup).mockResolvedValue({ address: '203.0.113.10', family: 4 })
     vi.mocked(configuration.get).mockResolvedValue(HideServerInfoMode.never)
     vi.mocked(players.isAdmin).mockResolvedValue(false)
   })
@@ -70,7 +74,7 @@ describe('JoinGameButton', () => {
       expect(link?.getAttribute('href')).toBe('steam://connect/192.168.1.1:27015/abc')
     })
 
-    it('preserves the configured hostname in the Steam protocol link', async () => {
+    it('resolves the configured hostname to an IP for the Steam protocol link', async () => {
       const game = {
         ...baseGame,
         connectString: 'connect tf2newbie-pickup.myaddr.dev:27015; password abc',
@@ -78,18 +82,19 @@ describe('JoinGameButton', () => {
       const html = await JoinGameButton({ game, actor })
       const link = parse(html).querySelector('.join-game-button')
       expect(link?.getAttribute('href')).toBe(
-        'steam://connect/tf2newbie-pickup.myaddr.dev:27015/abc',
+        'steam://connect/203.0.113.10:27015/abc',
       )
     })
 
-    it('does not resolve hostnames before opening Steam', async () => {
+    it('resolves dynamic DNS at render time instead of pinning the hostname', async () => {
       const game = {
         ...baseGame,
         connectString: 'connect unavailable.invalid:27015; password abc',
       }
       const html = await JoinGameButton({ game, actor })
       const link = parse(html).querySelector('.join-game-button')
-      expect(link?.getAttribute('href')).toBe('steam://connect/unavailable.invalid:27015/abc')
+      expect(link?.getAttribute('href')).toBe('steam://connect/203.0.113.10:27015/abc')
+      expect(lookup).toHaveBeenCalledWith('unavailable.invalid', { family: 4 })
     })
 
     it('links to the stv connect string when there is no actor', async () => {

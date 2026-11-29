@@ -44,29 +44,6 @@ export async function QueueSlot(props: {
     slotContent = <PlayerInfo {...props} />
   }
 
-  const allSlots = props.allSlots ?? [props.slot]
-  const emptyClassSlots = allSlots.filter(
-    candidate => candidate.gameClass === props.slot.gameClass && !candidate.player,
-  )
-  const emptyClassSlotIndex = emptyClassSlots.findIndex(candidate => candidate.id === props.slot.id)
-  const alternativePlayers = !props.slot.player
-    ? allSlots
-        .filter(
-          candidate =>
-            candidate.player &&
-            candidate.gameClass !== props.slot.gameClass &&
-            (candidate.availableClasses ?? [candidate.gameClass]).includes(props.slot.gameClass),
-        )
-        .sort((a, b) => a.player!.name.localeCompare(b.player!.name))
-    : []
-  const alternativesForSlot =
-    emptyClassSlotIndex < 0
-      ? []
-      : alternativePlayers.length <= emptyClassSlots.length ||
-          emptyClassSlotIndex < emptyClassSlots.length - 1
-        ? alternativePlayers.slice(emptyClassSlotIndex, emptyClassSlotIndex + 1)
-        : alternativePlayers.slice(emptyClassSlotIndex)
-
   return (
     <div
       class={['queue-slot', isOwnSlot && 'queue-slot-own', isReadySlot && 'queue-slot-ready']}
@@ -75,26 +52,6 @@ export async function QueueSlot(props: {
       data-player={props.slot.player?.steamId}
     >
       {slotContent}
-      {!props.slot.player && alternativesForSlot.length > 0 && (
-        <div
-          class="queue-slot-alternates"
-          aria-label={'Flexible players who can switch to ' + props.slot.gameClass}
-        >
-          <span class="queue-slot-alternates-label">Also available</span>
-          <div class="queue-slot-alternates-list">
-            {alternativesForSlot.map(({ player }) => (
-              <div
-                class="queue-slot-alternate"
-                title={player!.name + ' can move to another available class'}
-              >
-                <IconArrowsShuffle size={14} />
-                <img src={player!.avatarUrl} width="24" height="24" alt="" />
-                <span safe>{player!.name}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   )
 }
@@ -117,6 +74,9 @@ async function PlayerInfo(props: { queue?: Queue; slot: QueueSlotModel; actor?: 
     : null
   const skill = slotPlayer?.skill?.[props.queue?.gamemode ?? Gamemode.sixes]
   const isNewbie = props.queue?.gamemode === Gamemode.sixes && skill?.[props.slot.gameClass] === 1
+  const alternateClasses = (props.slot.availableClasses ?? [props.slot.gameClass]).filter(
+    gameClass => gameClass !== props.slot.gameClass,
+  )
 
   let slotActionButton: JSX.Element
   if (props.actor?.steamId === props.slot.player.steamId) {
@@ -155,6 +115,15 @@ async function PlayerInfo(props: { queue?: Queue; slot: QueueSlotModel; actor?: 
           <span class="player-name-text" safe>
             {props.slot.player.name}
           </span>
+          {alternateClasses.length > 0 && (
+            <span
+              class="player-also-available"
+              title={'Also available: ' + alternateClasses.join(', ')}
+              aria-label={'Also available: ' + alternateClasses.join(', ')}
+            >
+              <IconArrowsShuffle size={16} />
+            </span>
+          )}
           {isNewbie && (
             <span
               class="ml-2 inline-flex items-center rounded-full border border-green-500/50 bg-green-500/15 px-2 py-0.5 text-[10px] leading-none font-bold text-green-300"
