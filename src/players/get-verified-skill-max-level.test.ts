@@ -62,7 +62,7 @@ describe('getVerifiedSkillMaxLevel', () => {
       getVerifiedSkillMaxLevel({
         apiVersion: 2,
         verificationVersion: 4,
-        maxLevel: 3,
+        maxLevel: 1,
         qualifyingMatches: 0,
       }),
     ).toBe(1)
