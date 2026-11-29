@@ -56,7 +56,12 @@ export async function QueueSlot(props: {
   )
 }
 
-async function PlayerInfo(props: {\n  queue?: Queue\n  slot: QueueSlotModel\n  allSlots?: QueueSlotModel[]\n  actor?: Actor\n}) {
+async function PlayerInfo(props: {
+  queue?: Queue
+  slot: QueueSlotModel
+  allSlots?: QueueSlotModel[]
+  actor?: Actor
+}) {
   if (!props.slot.player) {
     return <></>
   }
@@ -74,8 +79,11 @@ async function PlayerInfo(props: {\n  queue?: Queue\n  slot: QueueSlotModel\n  a
     : null
   const skill = slotPlayer?.skill?.[props.queue?.gamemode ?? Gamemode.sixes]
   const isNewbie = props.queue?.gamemode === Gamemode.sixes && skill?.[props.slot.gameClass] === 1
+  const availableSlots = props.allSlots ?? [props.slot]
   const alternateClasses = (props.slot.availableClasses ?? [props.slot.gameClass]).filter(
-    gameClass => gameClass !== props.slot.gameClass,
+    gameClass =>
+      gameClass !== props.slot.gameClass &&
+      availableSlots.some(candidate => candidate.gameClass === gameClass && !candidate.player),
   )
 
   let slotActionButton: JSX.Element
