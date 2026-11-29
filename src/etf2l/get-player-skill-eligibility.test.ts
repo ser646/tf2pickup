@@ -38,7 +38,7 @@ function match(
       type: gamemode,
     },
     round: options.round ?? 'Round 1',
-    time: options.time ?? 1_700_000_000 + season * 1_000,
+    time: options.time ?? 1_760_000_000 + season * 1_000,
   }
 }
 
