@@ -38,7 +38,7 @@ export interface Etf2lSkillEligibility {
   qualifyingMatches: number
 }
 
-const concurrentRequests = 8
+const matchesPerPage = 100
 
 /**
  * Uses the division from the player's most recently played regular ETF2L match.
@@ -79,23 +79,8 @@ async function getPlayerMatches(
   teamType: TeamType,
   signal: AbortSignal,
 ): Promise<(Etf2lMatch & { teamType: TeamType })[]> {
-  const firstPage = await fetchMatchPage(playerId, teamType, 1, signal)
-  const pages: Etf2lMatch[][] = [firstPage.matches]
-
-  for (let start = 2; start <= firstPage.lastPage; start += concurrentRequests) {
-    const pageNumbers = Array.from(
-      { length: Math.min(concurrentRequests, firstPage.lastPage - start + 1) },
-      (_, index) => start + index,
-    )
-    const batch = await Promise.all(
-      pageNumbers.map(
-        async page => (await fetchMatchPage(playerId, teamType, page, signal)).matches,
-      ),
-    )
-    pages.push(...batch)
-  }
-
-  return pages.flat().map(match => ({ ...match, teamType }))
+  const latestPage = await fetchMatchPage(playerId, teamType, 1, signal)
+  return latestPage.matches.map(match => ({ ...match, teamType }))
 }
 
 async function fetchMatchPage(
@@ -107,7 +92,8 @@ async function fetchMatchPage(
   const params = new URLSearchParams({
     team_type: teamType,
     scheduled: '0',
-    players: String(playerId),
+    'players[]': String(playerId),
+    limit: String(matchesPerPage),
     page: String(page),
   })
   const url = environment.ETF2L_API_ENDPOINT + '/matches?' + params.toString()
