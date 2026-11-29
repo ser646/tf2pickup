@@ -91,10 +91,10 @@ async function fetchMatchPage(
 ): Promise<{ matches: Etf2lMatch[]; lastPage?: number }> {
   const params = new URLSearchParams({
     scheduled: '0',
-  })\n  params.append('players[]', String(playerId))\n  const url = environment.ETF2L_API_ENDPOINT + '/matches?' + params.toString()\n  const response = await fetch(url, { signal })\n  if (!response.ok) {\n    throw new Etf2lApiError(url, response, `${response.status} ${response.statusText}`)\n  }\n\n  const data = await matchesResponseSchema.parseAsync(await response.json())\n  return { matches: data.results.data, lastPage: data.results.last_page }\n}\n\nfunction teamTypeForMatch
     limit: String(matchesPerPage),
     page: String(page),
   })
+  params.append('players[]', String(playerId))
   const url = environment.ETF2L_API_ENDPOINT + '/matches?' + params.toString()
   const response = await fetch(url, { signal })
   if (!response.ok) {
