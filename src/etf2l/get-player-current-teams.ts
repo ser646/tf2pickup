@@ -26,10 +26,10 @@ const playerSchema = z
   })
   .loose()
 
-const fullPlayerResponseSchema = z.union([
-  z.object({ player: playerSchema }).loose(),
-  z.object({ response: z.object({ player: playerSchema }).loose() }).loose(),
-])
+const directPlayerResponseSchema = z.object({ player: playerSchema }).loose()
+const wrappedPlayerResponseSchema = z.object({
+  response: z.object({ player: playerSchema }).loose(),
+}).loose()
 
 export interface Etf2lCurrentTeam {
   teamType: '6on6' | '9on9'
@@ -53,10 +53,14 @@ export async function getPlayerCurrentTeams(steamId: SteamId64): Promise<Etf2lCu
   } catch {
     return []
   }
-  const data = fullPlayerResponseSchema.safeParse(body)
-  if (!data.success) return []
-
-  const player = 'player' in data.data ? data.data.player : data.data.response.player
+  const directPlayer = directPlayerResponseSchema.safeParse(body)
+  const wrappedPlayer = wrappedPlayerResponseSchema.safeParse(body)
+  const player = directPlayer.success
+    ? directPlayer.data.player
+    : wrappedPlayer.success
+      ? wrappedPlayer.data.response.player
+      : undefined
+  if (!player) return []
   const teams = parseEntries(player.teams, teamSchema)
   const currentTeams: Etf2lCurrentTeam[] = []
 
