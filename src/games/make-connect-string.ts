@@ -4,7 +4,7 @@ interface MakeConnectStringProps {
   password: string | undefined
 }
 
-export async function makeConnectString(props: MakeConnectStringProps) {
+export function makeConnectString(props: MakeConnectStringProps) {
   // The configured address is the public player-facing address. Preserve hostnames
   // so dynamic DNS records continue to work after the server's public IP changes.
   let connectString = `connect ${props.address}:${props.port}`

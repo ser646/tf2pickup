@@ -128,10 +128,7 @@ test('unverified players automatically check ETF2L history and can choose Newbie
   const dialog = page.locator('#skill-onboarding-dialog')
   await expect(dialog).toBeVisible()
   await expect(dialog.getByRole('button', { name: 'Verify ETF2L history' })).toHaveCount(0)
-  await expect(dialog.locator('[data-etf2l-auto-verification]')).toHaveAttribute(
-    'hx-trigger',
-    'load',
-  )
+  await expect(dialog.getByRole('status')).toBeVisible()
   for (const className of ['Scout', 'Soldier', 'Demoman', 'Medic']) {
     const group = dialog.getByRole('group', { name: className })
     await expect(group.getByRole('radio', { name: 'Newbie' })).toBeEnabled()

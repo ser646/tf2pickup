@@ -9,7 +9,7 @@ describe('makeConnectString()', () => {
         port: 27015,
         password: 'secret',
       }),
-    ).resolves.toBe('connect tf2newbie-pickup.myaddr.dev:27015; password secret')
+    ).toBe('connect tf2newbie-pickup.myaddr.dev:27015; password secret')
   })
 
   it('preserves an IP address when that is the configured public address', async () => {
