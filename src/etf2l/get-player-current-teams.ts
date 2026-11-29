@@ -13,23 +13,16 @@ const competitionSchema = z
   })
   .loose()
 
-const competitionsSchema = z.union([
-  z.array(competitionSchema),
-  z.record(z.string(), competitionSchema),
-])
-
 const teamSchema = z
   .object({
     type: z.string(),
-    competitions: competitionsSchema.nullable().optional(),
+    competitions: z.unknown().optional(),
   })
   .loose()
 
-const teamsSchema = z.union([z.array(teamSchema), z.record(z.string(), teamSchema)])
-
 const playerSchema = z
   .object({
-    teams: teamsSchema.optional(),
+    teams: z.unknown().optional(),
   })
   .loose()
 
@@ -62,8 +55,9 @@ export async function getPlayerCurrentTeams(steamId: SteamId64): Promise<Etf2lCu
   }
   const data = fullPlayerResponseSchema.safeParse(body)
   if (!data.success) return []
+
   const player = 'player' in data.data ? data.data.player : data.data.response.player
-  const teams = Array.isArray(player.teams) ? player.teams : Object.values(player.teams ?? {})
+  const teams = parseEntries(player.teams, teamSchema)
   const currentTeams: Etf2lCurrentTeam[] = []
 
   for (const team of teams) {
@@ -74,11 +68,9 @@ export async function getPlayerCurrentTeams(steamId: SteamId64): Promise<Etf2lCu
         : normalizedType === 'highlander' || normalizedType === '9on9' || normalizedType === '9v9'
           ? '9on9'
           : undefined
-    if (!teamType || !team.competitions) continue
+    if (!teamType) continue
 
-    const competitions = Array.isArray(team.competitions)
-      ? team.competitions
-      : Object.values(team.competitions)
+    const competitions = parseEntries(team.competitions, competitionSchema)
     const latestSeason = competitions
       .filter(competition => {
         const category = competition.category?.toLowerCase() ?? ''
@@ -111,4 +103,21 @@ export async function getPlayerCurrentTeams(steamId: SteamId64): Promise<Etf2lCu
   }
 
   return currentTeams
+}
+
+function parseEntries<TSchema extends z.ZodType>(
+  value: unknown,
+  schema: TSchema,
+): z.output<TSchema>[] {
+  const values: unknown[] =
+    Array.isArray(value)
+      ? (value as unknown[])
+      : value !== null && typeof value === 'object'
+        ? Object.values(value as Record<string, unknown>)
+        : []
+
+  return values.flatMap(item => {
+    const parsed = schema.safeParse(item)
+    return parsed.success ? [parsed.data] : []
+  })
 }
