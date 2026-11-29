@@ -53,26 +53,19 @@ export function ClassPreferences(props: {
 
   const ownSlot = props.slots.find(slot => slot.player?.steamId === props.actor?.steamId)
   const classSlots = props.slots.filter(slot => slot.gameClass === props.gameClass)
-  const canMoveFlexiblePlayerHere = props.slots.some(slot => {
-    if (
-      !slot.player ||
-      slot.gameClass === props.gameClass ||
-      !(slot.availableClasses ?? [slot.gameClass]).includes(props.gameClass)
-    ) {
-      return false
-    }
+  const flexibleClassSlot = classSlots.find(slot => {
+    if (!slot.player) return false
 
     return (slot.availableClasses ?? [slot.gameClass]).some(
       alternateClass =>
         alternateClass !== props.gameClass &&
-        alternateClass !== slot.gameClass &&
         props.slots.some(candidate => candidate.gameClass === alternateClass && !candidate.player),
     )
   })
   const primarySlot =
     (ownSlot?.gameClass === props.gameClass ? ownSlot : undefined) ??
     classSlots.find(slot => !slot.player) ??
-    (canMoveFlexiblePlayerHere ? classSlots[0] : undefined)
+    flexibleClassSlot
   const selected = ownSlot
     ? [...new Set([ownSlot.gameClass, ...(ownSlot.availableClasses ?? [])])]
     : []

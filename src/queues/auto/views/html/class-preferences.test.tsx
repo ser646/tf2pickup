@@ -162,21 +162,14 @@ describe('ClassPreferences', () => {
     expect(primaryClassHtml.querySelector('input[value="soldier"][disabled]')).toBeNull()
   })
 
-  it('allows a full class header when a flexible player can move to another free class', () => {
+  it('allows a full class header when one of its players can move to another free class', () => {
     const slots = [
       {
         queue: new ObjectId() as QueueId,
         id: 'scout-1',
         gameClass: Tf2ClassName.scout,
-        player: { steamId: '76561198000000002' as SteamId64, name: 'Scout', avatarUrl: '' },
-        ready: false,
-      },
-      {
-        queue: new ObjectId() as QueueId,
-        id: 'soldier-1',
-        gameClass: Tf2ClassName.soldier,
-        availableClasses: [Tf2ClassName.soldier, Tf2ClassName.scout, Tf2ClassName.medic],
-        player: { steamId: '76561198000000003' as SteamId64, name: 'Flexible', avatarUrl: '' },
+        availableClasses: [Tf2ClassName.scout, Tf2ClassName.medic],
+        player: { steamId: '76561198000000002' as SteamId64, name: 'Flexible', avatarUrl: '' },
         ready: false,
       },
       {
@@ -205,21 +198,21 @@ describe('ClassPreferences', () => {
     ).not.toBeNull()
   })
 
-  it('keeps a full class header disabled when a flexible player has no other free class', () => {
+  it('keeps a full class header disabled when its players have no other free class', () => {
     const slots = [
       {
         queue: new ObjectId() as QueueId,
         id: 'scout-1',
         gameClass: Tf2ClassName.scout,
-        player: { steamId: '76561198000000002' as SteamId64, name: 'Scout', avatarUrl: '' },
+        availableClasses: [Tf2ClassName.scout, Tf2ClassName.soldier],
+        player: { steamId: '76561198000000002' as SteamId64, name: 'Flexible', avatarUrl: '' },
         ready: false,
       },
       {
         queue: new ObjectId() as QueueId,
         id: 'soldier-1',
         gameClass: Tf2ClassName.soldier,
-        availableClasses: [Tf2ClassName.soldier, Tf2ClassName.scout],
-        player: { steamId: '76561198000000003' as SteamId64, name: 'Flexible', avatarUrl: '' },
+        player: { steamId: '76561198000000003' as SteamId64, name: 'Soldier', avatarUrl: '' },
         ready: false,
       },
     ] as QueueSlotModel[]
