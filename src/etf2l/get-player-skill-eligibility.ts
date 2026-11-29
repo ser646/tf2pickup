@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { environment } from '../environment'
-import { Etf2lApiError } from './errors/etf2l-api.error'\nimport type { Etf2lCurrentTeam } from './get-player-current-teams'
+import { Etf2lApiError } from './errors/etf2l-api.error'
+import type { Etf2lCurrentTeam } from './get-player-current-teams'
 
 const matchSchema = z
   .object({
@@ -70,7 +71,10 @@ const twoYearsInSeconds = 2 * 365.25 * 24 * 60 * 60
  * - cups are excluded, playoffs can raise a season by one tier,
  * - older experience decays every two full years.
  */
-export async function getPlayerSkillEligibility(\n  playerId: number,\n  currentTeams: Etf2lCurrentTeam[] = [],\n): Promise<Etf2lSkillEligibility> {
+export async function getPlayerSkillEligibility(
+  playerId: number,
+  currentTeams: Etf2lCurrentTeam[] = [],
+): Promise<Etf2lSkillEligibility> {
   const signal = AbortSignal.timeout(30_000)
   const teamTypes: TeamType[] = ['6on6', '9on9']
 
