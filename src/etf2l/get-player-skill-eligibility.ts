@@ -86,6 +86,15 @@ export async function getPlayerSkillEligibility(playerId: number): Promise<Etf2l
     }),
   )
   const seasons = collectSeasonExperience(matchesByType.flat())
+  const previousActiveSeasons = seasons
+    .filter(
+      season =>
+        season.matchCount >= 3 &&
+        currentSeasonByType.get(season.teamType) !== season.seasonNumber,
+    )
+    .sort((a, b) => b.latestMatchTime - a.latestMatchTime)
+    .slice(0, 3)
+  const previousActiveSeasonKeys = new Set(previousActiveSeasons.map(season => season.key))
   const candidates: Array<{
     level: 1 | 2 | 3 | 4 | 5
     division: string
@@ -94,11 +103,11 @@ export async function getPlayerSkillEligibility(playerId: number): Promise<Etf2l
   }> = []
 
   for (const season of seasons) {
-    const isCurrentSeason = currentSeasonByType.get(season.teamType) === season.seasonNumber
-    const isActive = season.matchCount >= 3
-    const isLowestTier = season.highestLevel <= 2
     if (!season.highestDivision) continue
-    if (!isCurrentSeason && !isActive && !isLowestTier) continue
+    const isCurrentSeason = currentSeasonByType.get(season.teamType) === season.seasonNumber
+    const isPreviousActiveSeason = previousActiveSeasonKeys.has(season.key)
+    const isLowestTierSeason = season.highestLevel <= 2
+    if (!isCurrentSeason && !isPreviousActiveSeason && !isLowestTierSeason) continue
 
     let level = season.highestLevel
     if (season.playoffMatches >= 3 || season.grandFinal) {
@@ -106,8 +115,12 @@ export async function getPlayerSkillEligibility(playerId: number): Promise<Etf2l
     }
 
     if (!isCurrentSeason) {
-      const ageInYears = Math.max(0, Math.floor((Date.now() / 1000 - season.latestMatchTime) / twoYearsInSeconds))
-      level = decayLevel(level, ageInYears)
+      const decayPeriods = Math.max(
+        0,
+        Math.floor((Date.now() / 1000 - season.latestMatchTime) / twoYearsInSeconds),
+      )
+      level = decayLevel(level, decayPeriods)
+      if (!isPreviousActiveSeason && level > 2) continue
     }
 
     candidates.push({
@@ -119,30 +132,6 @@ export async function getPlayerSkillEligibility(playerId: number): Promise<Etf2l
           ? season.highestDivision + ' (Highlander → 6v6)'
           : season.highestDivision,
     })
-  }
-
-  const previousActiveSeasons = seasons
-    .filter(
-      season =>
-        season.matchCount >= 3 &&
-        currentSeasonByType.get(season.teamType) !== season.seasonNumber &&
-        season.highestDivision !== undefined,
-    )
-    .sort((a, b) => b.latestMatchTime - a.latestMatchTime)
-    .slice(0, 3)
-
-  const allowedSeasonKeys = new Set(previousActiveSeasons.map(season => season.key))
-  for (const season of seasons) {
-    if (
-      season.highestDivision &&
-      season.matchCount >= 3 &&
-      currentSeasonByType.get(season.teamType) !== season.seasonNumber &&
-      !allowedSeasonKeys.has(season.key) &&
-      season.highestLevel > 2
-    ) {
-      const candidateIndex = candidates.findIndex(candidate => candidate.division === season.highestDivision)
-      if (candidateIndex >= 0) candidates.splice(candidateIndex, 1)
-    }
   }
 
   const highest = candidates.sort((a, b) => b.level - a.level || b.matches - a.matches)[0]
@@ -276,8 +265,9 @@ function levelForDivision(division: string, teamType: TeamType): 1 | 2 | 3 | 4 |
   const normalized = division.trim().toLowerCase().replace(/[._-]+/g, ' ').replace(/\s+/g, ' ')
   if (teamType === '9on9') {
     if (/\b(prem|premiership)\b/.test(normalized)) return 4
-    if (/\b(high|div(?:ision)?\s*[12][a-z]?)\b/.test(normalized)) return 3
-    if (/\b(mid|div(?:ision)?\s*2[a-z]?)\b/.test(normalized)) return 2
+    if (/\b(high|div(?:ision)?\s*1[a-z]?)\b/.test(normalized)) return 3
+    if (/\b(mid)\b/.test(normalized)) return 2
+    if (/\bdiv(?:ision)?\s*2[a-z]?\b/.test(normalized)) return 3
     if (/\b(low|open|fresh|div(?:ision)?\s*[3456][a-z]?)\b/.test(normalized)) return 2
     return undefined
   }
