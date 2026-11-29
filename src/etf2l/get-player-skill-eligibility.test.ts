@@ -150,17 +150,18 @@ describe('getPlayerSkillEligibility', () => {
   it(
     'continues to the next page when the newest matches are cups or have no division',
     async () => {
-    mockApi([
-      [match('Premiership', 1_800_000_000, { cup: true }), match(null, 1_700_000_000)],
-      [match('Mid', 1_600_000_000)],
-    ])
+      mockApi([
+        [match('Premiership', 1_800_000_000, { cup: true }), match(null, 1_700_000_000)],
+        [match('Mid', 1_600_000_000)],
+      ])
 
-    await expect(getPlayerSkillEligibility(130978)).resolves.toEqual({
-      maxLevel: 3,
-      highestDivision: 'Mid',
-      qualifyingMatches: 1,
-    })
-  })
+      await expect(getPlayerSkillEligibility(130978)).resolves.toEqual({
+        maxLevel: 3,
+        highestDivision: 'Mid',
+        qualifyingMatches: 1,
+      })
+    },
+  )
 
   it('ignores cups and returns Newbie when no ranked match exists', async () => {
     mockApi([[match('Premiership', 1_700_000_000, { cup: true }), match(null, 1_600_000_000)]])
