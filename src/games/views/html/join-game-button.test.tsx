@@ -95,6 +95,19 @@ describe('JoinGameButton', () => {
       expect(lookup).toHaveBeenCalledWith('unavailable.invalid', { family: 4 })
     })
 
+    it('keeps a working Steam protocol link when server-side DNS lookup fails', async () => {
+      vi.mocked(lookup).mockRejectedValueOnce(new Error('DNS unavailable'))
+      const game = {
+        ...baseGame,
+        connectString: 'connect tf2newbie-pickup.myaddr.dev:27015; password abc',
+      }
+      const html = await JoinGameButton({ game, actor })
+      const link = parse(html).querySelector('.join-game-button')
+      expect(link?.getAttribute('href')).toBe(
+        'steam://connect/tf2newbie-pickup.myaddr.dev:27015/abc',
+      )
+    })
+
     it('links to the stv connect string when there is no actor', async () => {
       const html = await JoinGameButton({ game: baseGame, actor: undefined })
       const root = parse(html)
