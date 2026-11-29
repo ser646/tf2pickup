@@ -73,12 +73,13 @@ const twoYearsInSeconds = 2 * 365.25 * 24 * 60 * 60
  */
 export async function getPlayerSkillEligibility(
   playerId: number,
-  currentTeams: Etf2lCurrentTeam[] = [],
+  currentTeams: Etf2lCurrentTeam[] | Promise<Etf2lCurrentTeam[]> = [],
 ): Promise<Etf2lSkillEligibility> {
   const signal = AbortSignal.timeout(30_000)
   const teamTypes: TeamType[] = ['6on6', '9on9']
 
-  const [currentSeasons, matchesByType] = await Promise.all([
+  const [resolvedCurrentTeams, currentSeasons, matchesByType] = await Promise.all([
+    currentTeams,
     Promise.all(teamTypes.map(teamType => getCurrentSeasonNumber(teamType, signal))),
     Promise.all(teamTypes.map(teamType => getPlayerMatches(playerId, teamType, signal))),
   ])
@@ -89,7 +90,7 @@ export async function getPlayerSkillEligibility(
       return seasonNumber ? [[teamType, seasonNumber] as const] : []
     }),
   )
-  for (const currentTeam of currentTeams) {
+  for (const currentTeam of resolvedCurrentTeams) {
     const currentSeason = currentSeasonByType.get(currentTeam.teamType)
     if (currentSeason === undefined || currentTeam.seasonNumber > currentSeason) {
       currentSeasonByType.set(currentTeam.teamType, currentTeam.seasonNumber)
