@@ -55,7 +55,7 @@ function mockApi(
     const url = new URL(String(input))
     const teamType = url.searchParams.get('team_type') as TeamType
     const page = Number(url.searchParams.get('page') ?? '1')
-    const pageMatches = page === 1 ? matches[teamType] ?? [] : options.secondPage ?? []
+    const pageMatches = page === 1 ? (matches[teamType] ?? []) : (options.secondPage ?? [])
     return Promise.resolve(
       response(pageMatches, page === 1 && teamType === '6on6' && options.secondPage ? 2 : 1),
     )
@@ -148,7 +148,7 @@ describe('getPlayerSkillEligibility', () => {
     const playerRequests = fetch.mock.calls.map(([input]) => new URL(String(input)))
     expect(playerRequests.every(url => url.searchParams.get('players') === '82350')).toBe(true)
     expect(playerRequests.some(url => url.searchParams.get('page') === '2')).toBe(true)
-    expect(playerRequests.some(url => url.searchParams.get('team_type') === 'Highlander')).toBe(true)
+    expect(playerRequests.some(url => url.searchParams.get('team_type') === 'Highlander')).toBe(\n      true,\n    )
   })
 
   it('ignores cups and returns Newbie when no ranked match exists', async () => {
