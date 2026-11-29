@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "tsx --watch src/main.ts",
     "xss-scan": "xss-scan",
-    "lint": "prettier --write src/etf2l/get-player-skill-eligibility.test.ts && git diff -- src/etf2l/get-player-skill-eligibility.test.ts && prettier --check . && eslint .",
+    "lint": "prettier --check . && eslint .",
     "format": "prettier --write .",
     "test": "vitest --dir src",
     "test:e2e": "playwright test",
