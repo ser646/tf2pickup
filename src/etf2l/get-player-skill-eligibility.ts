@@ -53,6 +53,7 @@ interface SeasonExperience {
   highestLevel: 1 | 2 | 3 | 4 | 5
   hasLowestTier: boolean
   highestDivision?: string
+  lowestTierDivision?: string
   playoffMatches: number
   grandFinal: boolean
   latestMatchTime: number
@@ -154,14 +155,18 @@ export async function getPlayerSkillEligibility(
       level = decayLevel(level, decayPeriods)
     }
 
+    const candidateDivision =
+      isCurrentSeason || isPreviousActiveSeason
+        ? season.highestDivision
+        : (season.lowestTierDivision ?? season.highestDivision)
     candidates.push({
       level,
-      division: season.highestDivision,
+      division: candidateDivision,
       matches: season.matchCount,
       label:
         season.teamType === '9on9'
-          ? season.highestDivision + ' (Highlander → 6v6)'
-          : season.highestDivision,
+          ? candidateDivision + ' (Highlander → 6v6)'
+          : candidateDivision,
     })
   }
 
@@ -270,7 +275,10 @@ function collectSeasonExperience(matches: PlayerMatch[]): SeasonExperience[] {
     const division =
       typeof match.division === 'string' ? match.division : (match.division?.name ?? '')
     const level = levelForDivision(division, match.teamType)
-    if (level === 2) season.hasLowestTier = true
+    if (level === 2) {
+      season.hasLowestTier = true
+      season.lowestTierDivision ??= division
+    }
     if (level !== undefined && level > season.highestLevel) {
       season.highestLevel = level
       season.highestDivision = division
