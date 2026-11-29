@@ -139,11 +139,8 @@ export async function SkillOnboardingDialog(props: {
           </div>
 
           {verification ? (
-            <p class="rounded-md border border-zinc-700 bg-zinc-900 p-3 text-sm" role="status">
+            <p class="rounded-md border border-zinc-700 bg-zinc-900 p-3 text-sm" role="status" safe>
               {getVerificationSummary(maxLevel, verification)}
-              {verification.highestDivision
-                ? ' Latest match division: ' + verification.highestDivision + '.'
-                : ''}
             </p>
           ) : props.verificationError === 'profile-not-linked' ? (
             <p class="rounded-md border border-zinc-700 bg-zinc-900 p-3 text-sm" role="status">
