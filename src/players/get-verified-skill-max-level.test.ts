@@ -46,13 +46,13 @@ describe('getVerifiedSkillMaxLevel', () => {
     ).toBe(1)
   })
 
-  it('allows current-season experience with one completed match', () => {
+  it('allows a current rostered division even when the player has no matches yet', () => {
     expect(
       getVerifiedSkillMaxLevel({
         apiVersion: 2,
         verificationVersion: 4,
         maxLevel: 4,
-        qualifyingMatches: 1,
+        qualifyingMatches: 0,
       }),
     ).toBe(4)
   })
