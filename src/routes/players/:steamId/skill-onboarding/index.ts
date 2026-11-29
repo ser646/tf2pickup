@@ -116,7 +116,7 @@ export default routes(async app => {
               : 'ETF2L is unavailable. Newbie is always available; verify ETF2L history to unlock more levels.',
           )
           if (request.isHtmx()) {
-            await reply.html(
+            reply.html(
               await SkillOnboardingDialog({
                 actor: request.user,
                 verificationError:
@@ -155,7 +155,7 @@ export default routes(async app => {
           'ETF2L is unavailable. Newbie is always available; verify ETF2L history to unlock more levels.',
         )
         if (request.isHtmx()) {
-          await reply.html(
+          reply.html(
             await SkillOnboardingDialog({ actor: request.user, verificationError: 'unavailable' }),
           )
           return
@@ -165,7 +165,7 @@ export default routes(async app => {
 
       request.flash('success', 'ETF2L history checked')
       if (request.isHtmx()) {
-        await reply.html(await SkillOnboardingDialog({ actor: request.user }))
+        reply.html(await SkillOnboardingDialog({ actor: request.user }))
         return
       }
       await reply.redirect('/')
