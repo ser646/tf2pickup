@@ -8,7 +8,7 @@ describe('getVerifiedSkillMaxLevel', () => {
 
   it('does not trust results from the retired v1 API', () => {
     expect(
-      getVerifiedSkillMaxLevel({ apiVersion: undefined as never, maxLevel: 5, qualifyingMatches: 10 }),
+      getVerifiedSkillMaxLevel({ maxLevel: 5, qualifyingMatches: 10 }),
     ).toBe(1)
   })
 
@@ -22,8 +22,8 @@ describe('getVerifiedSkillMaxLevel', () => {
     [4, 1],
     [5, 1],
   ] as const)('uses v2 verified level %i when a qualifying match exists', (maxLevel, matches) => {
-    expect(
-      getVerifiedSkillMaxLevel({ apiVersion: 2, maxLevel, qualifyingMatches: matches }),
-    ).toBe(maxLevel)
+    expect(getVerifiedSkillMaxLevel({ apiVersion: 2, maxLevel, qualifyingMatches: matches })).toBe(
+      maxLevel,
+    )
   })
 })

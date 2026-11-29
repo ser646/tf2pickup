@@ -15,7 +15,8 @@ const parseConnectString = (connect: string): SteamConnect | undefined => {
   }
 }
 
-export const connectStringToLink = (connectString: string): string | undefined => {
+// eslint-disable-next-line @typescript-eslint/require-await
+export const connectStringToLink = async (connectString: string): Promise<string | undefined> => {
   const connect = parseConnectString(connectString)
   if (!connect) return undefined
 

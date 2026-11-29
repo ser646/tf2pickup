@@ -98,15 +98,11 @@ describe('QueueSlot', () => {
       } as QueueSlotModel
       const allSlots = [firstEmpty, secondEmpty, thirdEmpty, flexibleSlot]
 
-      const first = parse(
-        await QueueSlot({ slot: firstEmpty, allSlots, defaultSkill: undefined }),
-      )
+      const first = parse(await QueueSlot({ slot: firstEmpty, allSlots, defaultSkill: undefined }))
       const second = parse(
         await QueueSlot({ slot: secondEmpty, allSlots, defaultSkill: undefined }),
       )
-      const third = parse(
-        await QueueSlot({ slot: thirdEmpty, allSlots, defaultSkill: undefined }),
-      )
+      const third = parse(await QueueSlot({ slot: thirdEmpty, allSlots, defaultSkill: undefined }))
 
       expect(first.querySelectorAll('.queue-slot-alternate')).toHaveLength(1)
       expect(first.querySelector('.queue-slot-alternate svg')).not.toBeNull()
@@ -116,17 +112,18 @@ describe('QueueSlot', () => {
 
     it('groups all flexible players in the last free slot when there are fewer slots than players', async () => {
       const onlyEmpty = { ...emptySlot, id: 'soldier-0' as QueueSlotId }
-      const flexiblePlayer = (id: string, name: string) => ({
-        ...emptySlot,
-        id: id as QueueSlotId,
-        gameClass: Tf2ClassName.medic,
-        player: {
-          steamId: id as SteamId64,
-          name,
-          avatarUrl: 'https://example.com/flexible.jpg',
-        },
-        availableClasses: [Tf2ClassName.medic, Tf2ClassName.soldier],
-      }) as QueueSlotModel
+      const flexiblePlayer = (id: string, name: string) =>
+        ({
+          ...emptySlot,
+          id: id as QueueSlotId,
+          gameClass: Tf2ClassName.medic,
+          player: {
+            steamId: id as SteamId64,
+            name,
+            avatarUrl: 'https://example.com/flexible.jpg',
+          },
+          availableClasses: [Tf2ClassName.medic, Tf2ClassName.soldier],
+        }) as QueueSlotModel
       const html = parse(
         await QueueSlot({
           slot: onlyEmpty,

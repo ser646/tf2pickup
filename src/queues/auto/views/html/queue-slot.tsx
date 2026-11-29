@@ -75,7 +75,7 @@ export async function QueueSlot(props: {
       data-player={props.slot.player?.steamId}
     >
       {slotContent}
-      {!props.slot.player && alternativePlayers.length > 0 && (
+      {!props.slot.player && alternativesForSlot.length > 0 && (
         <div
           class="queue-slot-alternates"
           aria-label={'Flexible players who can switch to ' + props.slot.gameClass}

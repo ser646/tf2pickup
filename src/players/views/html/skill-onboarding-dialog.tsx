@@ -132,7 +132,8 @@ export async function SkillOnboardingDialog(props: {
             </p>
           ) : props.verificationError === 'unavailable' ? (
             <p class="rounded-md border border-zinc-700 bg-zinc-900 p-3 text-sm" role="status">
-              ETF2L history could not be checked right now. Refresh the page to try again. Newbie is always available.
+              ETF2L history could not be checked right now. Refresh the page to try again. Newbie is
+              always available.
             </p>
           ) : (
             <p class="rounded-md border border-zinc-700 bg-zinc-900 p-3 text-sm" role="status">

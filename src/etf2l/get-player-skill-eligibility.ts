@@ -71,9 +71,7 @@ export async function getPlayerSkillEligibility(playerId: number): Promise<Etf2l
     counts.set(key, { division, level, count: (current?.count ?? 0) + 1 })
   }
 
-  const highest = [...counts.values()].sort(
-    (a, b) => b.level - a.level || b.count - a.count,
-  )[0]
+  const highest = [...counts.values()].sort((a, b) => b.level - a.level || b.count - a.count)[0]
 
   return highest
     ? {
