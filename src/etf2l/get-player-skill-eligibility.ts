@@ -88,7 +88,7 @@ async function fetchMatchPage(
   playerId: number,
   page: number,
   signal: AbortSignal,
-): Promise<{ matches: Etf2lMatch[]; lastPage?: number }> {
+): Promise<{ matches: Etf2lMatch[]; lastPage: number | undefined }> {
   const params = new URLSearchParams({
     scheduled: '0',
     limit: String(matchesPerPage),
