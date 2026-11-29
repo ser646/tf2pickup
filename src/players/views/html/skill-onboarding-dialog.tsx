@@ -64,8 +64,7 @@ function getVerificationSummary(maxLevel: number, qualifyingMatches: number): st
   if (maxLevel >= 5) return 'ETF2L verified: Premiership. Levels 1–5 are unlocked.'
   if (maxLevel >= 4) return 'ETF2L verified: High / Division 1–2. Levels 1–4 are unlocked.'
   if (maxLevel >= 3) return 'ETF2L verified: Mid. Levels 1–3 are unlocked.'
-  if (maxLevel >= 2) return 'ETF2L verified: Low. Levels 1–2 are unlocked.'
-  if (qualifyingMatches > 0) return 'ETF2L verified: Open. Only Newbie is available.'
+  if (maxLevel >= 2) return 'ETF2L verified: Open / Low. Levels 1–2 are unlocked.'
   return 'ETF2L checked: no recognized match found. Only Newbie is available.'
 }
 
@@ -249,7 +248,7 @@ export async function SkillOnboardingDialog(props: {
           </form>
 
           <p class="text-xs text-zinc-400">
-            ETF2L divisions unlock tags as follows: Open → Newbie, Low → Beginner, Mid → Familiar,
+            ETF2L divisions unlock tags as follows: Open / Low → Beginner, Mid → Familiar,
             High / Division 1–2 → Experienced, Premiership → Professional.
           </p>
         </div>
