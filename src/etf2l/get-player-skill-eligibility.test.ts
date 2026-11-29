@@ -63,7 +63,8 @@ function mockApi(
 ) {
   const fetch = vi.fn().mockImplementation((input: string | URL) => {
     const url = new URL(String(input))
-    const teamType =\n      url.searchParams.get('team_type') === 'Highlander' ? '9on9' : '6on6'
+    const teamType =
+      url.searchParams.get('team_type') === 'Highlander' ? '9on9' : '6on6'
     const isPlayerQuery = url.searchParams.has('players')
     if (!isPlayerQuery) {
       const currentSeason = options.currentSeasons?.[teamType]
