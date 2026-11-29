@@ -89,7 +89,7 @@ async function fetchMatchPage(
   teamType: TeamType,
   page: number,
   signal: AbortSignal,
-): Promise<{ matches: Etf2lMatch[]; lastPage: number }> {
+): Promise<{ matches: Etf2lMatch[] }> {
   const params = new URLSearchParams({
     team_type: teamType,
     scheduled: '0',
@@ -104,7 +104,7 @@ async function fetchMatchPage(
   }
 
   const data = await matchesResponseSchema.parseAsync(await response.json())
-  return { matches: data.results.data, lastPage: data.results.last_page }
+  return { matches: data.results.data }
 }
 
 function matchTimestamp(time: number | string | null | undefined): number | undefined {
