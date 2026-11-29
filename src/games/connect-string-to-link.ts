@@ -5,7 +5,7 @@ interface SteamConnect {
 }
 
 const parseConnectString = (connect: string): SteamConnect | undefined => {
-  const match = /^connect\\s+([^:;]+)(?::(\\d+))?(?:;\\s*password\\s+(.+))?$/.exec(connect.trim())
+  const match = /^connect\s+([^:;]+)(?::(\d+))?(?:;\s*password\s+(.+))?$/.exec(connect.trim())
   if (!match?.[1]) return undefined
 
   return {
@@ -23,8 +23,8 @@ export const connectStringToLink = async (connectString: string): Promise<string
   // Keep the configured public hostname in the Steam URL too. Resolving here
   // would pin a dynamic address and make the link stale after an IP change.
   let address = connect.server
-  if (connect.port) address += `:${connect.port}`
-  if (connect.password) address += `/${connect.password}`
+  if (connect.port) address += \`:\${connect.port}\`
+  if (connect.password) address += \`/\${connect.password}\`
 
-  return `steam://connect/${address}`
+  return \`steam://connect/\${address}\`
 }

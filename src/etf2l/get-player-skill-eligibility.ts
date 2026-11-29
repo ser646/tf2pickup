@@ -85,8 +85,8 @@ export async function getPlayerSkillEligibility(playerId: number): Promise<Etf2l
 function levelForDivision(division: string): 2 | 3 | 4 | 5 | undefined {
   const normalized = division.trim().toLowerCase().replace(/\s+/g, ' ')
   if (/\b(prem|premiership)\b/.test(normalized)) return 5
-  if (/\b(high|division\s*[12][a-z]?)\b/.test(normalized)) return 4
-  if (/\b(mid|division\s*[34][a-z]?)\b/.test(normalized)) return 3
-  if (/\b(low|open|division\s*[5-9][a-z]?)\b/.test(normalized)) return 2
+  if (/\b(high|div(?:ision)?\s*[12][a-z]?)\b/.test(normalized)) return 4
+  if (/\b(mid|div(?:ision)?\s*[34][a-z]?)\b/.test(normalized)) return 3
+  if (/\b(low|open|div(?:ision)?\s*[5-9][a-z]?)\b/.test(normalized)) return 2
   return undefined
 }

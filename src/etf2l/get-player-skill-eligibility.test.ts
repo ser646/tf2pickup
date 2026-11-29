@@ -29,13 +29,16 @@ describe('getPlayerSkillEligibility', () => {
     ['Prem', 5],
     ['High', 4],
     ['Division 1', 4],
+    ['Div 1', 4],
     ['Division 2a', 4],
     ['Mid', 3],
     ['Division 3', 3],
+    ['Div 3', 3],
     ['Division 4', 3],
     ['Open', 2],
     ['Low', 2],
     ['Division 5', 2],
+    ['Div 5', 2],
     ['Division 6', 2],
   ] as const)('maps a completed %s match to skill level %i', async (division, maxLevel) => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response([division])))
@@ -77,7 +80,7 @@ describe('getPlayerSkillEligibility', () => {
     expect(url.searchParams.has('players[]')).toBe(false)
     expect(url.searchParams.get('team_type')).toBe('6on6')
     expect(url.searchParams.get('scheduled')).toBe('0')
-    expect(url.searchParams.get('limit')).toBe('100')
+    expect(url.searchParams.has('limit')).toBe(false)
     expect(url.searchParams.get('page')).toBe('1')
   })
 
