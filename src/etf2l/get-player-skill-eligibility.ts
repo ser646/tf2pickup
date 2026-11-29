@@ -178,7 +178,7 @@ async function getCurrentSeasonNumber(
   const matches = await fetchMatchPage(teamType, 1, signal)
   return matches
     .filter(match => !isCup(match))
-    .map(match => getSeasonNumber(match.competition?.name))
+    .map(match => getSeasonNumber((match.competition?.name ?? '') + ' ' + (match.competition?.category ?? '')))
     .find((season): season is number => season !== undefined)
 }
 
@@ -234,7 +234,7 @@ function collectSeasonExperience(matches: PlayerMatch[]): SeasonExperience[] {
 
   for (const match of matches) {
     if (isCup(match)) continue
-    const seasonNumber = getSeasonNumber(match.competition?.name)
+    const seasonNumber = getSeasonNumber((match.competition?.name ?? '') + ' ' + (match.competition?.category ?? ''))
     if (seasonNumber === undefined) continue
 
     const key = match.teamType + ':' + String(seasonNumber)
