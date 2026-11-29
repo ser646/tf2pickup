@@ -147,7 +147,9 @@ describe('getPlayerSkillEligibility', () => {
     })
   })
 
-  it('continues to the next page when the newest matches are cups or have no division', async () => {
+  it(
+    'continues to the next page when the newest matches are cups or have no division',
+    async () => {
     mockApi([
       [match('Premiership', 1_800_000_000, { cup: true }), match(null, 1_700_000_000)],
       [match('Mid', 1_600_000_000)],
