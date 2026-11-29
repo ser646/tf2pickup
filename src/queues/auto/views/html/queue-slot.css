@@ -17,11 +17,6 @@
       color 120ms ease,
       opacity 120ms ease;
 
-    &:has(.queue-class-primary-button:not(:disabled)):hover {
-      border-color: var(--color-zinc-600);
-      background: var(--color-surface-hover);
-    }
-
     &.queue-class-heading-primary {
       color: var(--color-emerald-300);
     }
