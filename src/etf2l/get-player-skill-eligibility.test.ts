@@ -5,7 +5,7 @@ vi.mock('../environment', () => ({
   environment: { ETF2L_API_ENDPOINT: 'https://api.etf2l.org' },
 }))
 
-type TeamType = '6on6' | 'Highlander'
+type TeamType = '6v6' | 'Highlander'
 
 interface Match {
   id: number
@@ -13,6 +13,7 @@ interface Match {
   competition: {
     name: string
     category: string
+    type: TeamType
   }
   time: number
 }
@@ -22,14 +23,14 @@ function match(
   time: number,
   options: { id?: number; teamType?: TeamType; cup?: boolean } = {},
 ): Match {
-  const teamType = options.teamType ?? '6on6'
-  const modeName = teamType === '6on6' ? '6v6' : 'Highlander'
+  const teamType = options.teamType ?? '6v6'
   return {
     id: options.id ?? 1,
     division,
     competition: {
-      name: options.cup ? modeName + ' Cup' : 'ETF2L ' + modeName + ' Season 12',
+      name: options.cup ? teamType + ' Cup' : 'ETF2L ' + teamType + ' Season 12',
       category: options.cup ? 'Cup' : 'Season',
+      type: teamType,
     },
     time,
   }
@@ -40,19 +41,20 @@ function response(matches: Match[], lastPage = 1) {
     JSON.stringify({
       results: {
         data: matches,
+        current_page: 1,
         last_page: lastPage,
       },
+      status: { code: 200, message: 'OK' },
     }),
     { status: 200 },
   )
 }
 
-function mockApi(matches: Partial<Record<TeamType, Match[]>>) {
+function mockApi(pages: Match[][]) {
   const fetch = vi.fn().mockImplementation((input: string | URL) => {
     const url = new URL(String(input))
-    const teamType = url.searchParams.get('team_type') as TeamType
-    const pageMatches = matches[teamType] ?? []
-    return Promise.resolve(response(pageMatches))
+    const page = Number(url.searchParams.get('page') ?? '1')
+    return Promise.resolve(response(pages[page - 1] ?? [], pages.length))
   })
   vi.stubGlobal('fetch', fetch)
   return fetch
@@ -79,7 +81,8 @@ describe('getPlayerSkillEligibility', () => {
     ['Div 5', 2],
     ['Division 6', 2],
   ] as const)('maps the latest 6v6 %s match to skill level %i', async (division, maxLevel) => {
-    mockApi({ '6on6': [match(division, 1_700_000_000)] })
+    mockApi([[match(division, 1_700_000_000)]])
+
     await expect(getPlayerSkillEligibility(123)).resolves.toEqual({
       maxLevel,
       highestDivision: division,
@@ -88,12 +91,12 @@ describe('getPlayerSkillEligibility', () => {
   })
 
   it('uses the most recent match even when a much older match was Premiership', async () => {
-    mockApi({
-      '6on6': [
-        match('Premiership', 1_400_000_000, { id: 1 }),
+    mockApi([
+      [
         match('Low', 1_700_000_000, { id: 2 }),
+        match('Premiership', 1_400_000_000, { id: 1 }),
       ],
-    })
+    ])
 
     await expect(getPlayerSkillEligibility(130978)).resolves.toEqual({
       maxLevel: 2,
@@ -102,11 +105,30 @@ describe('getPlayerSkillEligibility', () => {
     })
   })
 
-  it('compares the latest match across 6v6 and Highlander', async () => {
-    mockApi({
-      '6on6': [match('Premiership', 1_600_000_000)],
-      Highlander: [match('Mid', 1_700_000_000, { teamType: 'Highlander' })],
+  it('returns Mid for the supplied profile when its latest regular match is Mid', async () => {
+    const fetch = mockApi([[match('Mid', 1_700_000_000)]])
+
+    await expect(getPlayerSkillEligibility(130978)).resolves.toEqual({
+      maxLevel: 3,
+      highestDivision: 'Mid',
+      qualifyingMatches: 1,
     })
+
+    const requestUrl = new URL(String(fetch.mock.calls[0][0]))
+    expect(requestUrl.pathname).toBe('/matches')
+    expect(requestUrl.searchParams.get('players')).toBe('130978')
+    expect(requestUrl.searchParams.get('scheduled')).toBe('0')
+    expect(requestUrl.searchParams.get('limit')).toBe('100')
+    expect(requestUrl.searchParams.has('team_type')).toBe(false)
+  })
+
+  it('compares the latest match across 6v6 and Highlander', async () => {
+    mockApi([
+      [
+        match('Mid', 1_700_000_000, { teamType: 'Highlander' }),
+        match('Premiership', 1_600_000_000, { teamType: '6v6' }),
+      ],
+    ])
 
     await expect(getPlayerSkillEligibility(123)).resolves.toEqual({
       maxLevel: 2,
@@ -116,9 +138,7 @@ describe('getPlayerSkillEligibility', () => {
   })
 
   it('converts the latest Highlander division to 6v6 skill level', async () => {
-    mockApi({
-      Highlander: [match('Premiership', 1_700_000_000, { teamType: 'Highlander' })],
-    })
+    mockApi([[match('Premiership', 1_700_000_000, { teamType: 'Highlander' })]])
 
     await expect(getPlayerSkillEligibility(123)).resolves.toEqual({
       maxLevel: 4,
@@ -127,30 +147,21 @@ describe('getPlayerSkillEligibility', () => {
     })
   })
 
-  it('uses the ETF2L V2 player[] filter and bounded first-page queries', async () => {
-    const fetch = mockApi({
-      '6on6': [match('Open', 1_700_000_000)],
-      Highlander: [match('Mid', 1_600_000_000, { teamType: 'Highlander' })],
-    })
+  it('continues to the next page when the newest matches are cups or have no division', async () => {
+    mockApi([
+      [match('Premiership', 1_800_000_000, { cup: true }), match(null, 1_700_000_000)],
+      [match('Mid', 1_600_000_000)],
+    ])
 
-    await expect(getPlayerSkillEligibility(82350)).resolves.toEqual({
-      maxLevel: 2,
-      highestDivision: 'Open',
+    await expect(getPlayerSkillEligibility(130978)).resolves.toEqual({
+      maxLevel: 3,
+      highestDivision: 'Mid',
       qualifyingMatches: 1,
     })
-
-    const requests = fetch.mock.calls.map(([input]) => new URL(String(input)))
-    expect(requests).toHaveLength(2)
-    expect(requests.every(url => url.searchParams.get('players[]') === '82350')).toBe(true)
-    expect(requests.every(url => url.searchParams.get('limit') === '100')).toBe(true)
-    expect(requests.every(url => url.searchParams.get('page') === '1')).toBe(true)
   })
 
   it('ignores cups and returns Newbie when no ranked match exists', async () => {
-    mockApi({
-      '6on6': [match('Premiership', 1_700_000_000, { cup: true })],
-      Highlander: [match(null, 1_600_000_000, { teamType: 'Highlander' })],
-    })
+    mockApi([[match('Premiership', 1_700_000_000, { cup: true }), match(null, 1_600_000_000)]])
 
     await expect(getPlayerSkillEligibility(123)).resolves.toEqual({
       maxLevel: 1,
