@@ -22,14 +22,14 @@ export const connectStringToLink = async (connectString: string): Promise<string
   if (!connect) return undefined
 
   let server = connect.server
-  // Steam's steam://connect handler expects an IP literal and silently ignores DNS
-  // hostnames. Resolve the configured hostname on every render instead of storing
-  // an IP, so dynamic DNS changes are picked up by newly generated Join links.
+  // Steam's connect protocol works most reliably with an IPv4 literal. Resolve
+  // the hostname on every render, but preserve it as a fallback if server-side
+  // DNS is temporarily unavailable so the Join button never loses its action.
   if (!/^\d{1,3}(?:\.\d{1,3}){3}$/.test(server)) {
     try {
       server = (await lookup(server, { family: 4 })).address
     } catch {
-      return undefined
+      // Keep the hostname; the browser can still hand the protocol URL to Steam.
     }
   }
 
