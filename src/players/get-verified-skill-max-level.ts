@@ -8,7 +8,7 @@ type Verification = Pick<
 export function getVerifiedSkillMaxLevel(
   verification: Verification | undefined,
 ): Etf2lSkillVerification['maxLevel'] {
-  if (verification?.apiVersion !== 2 || verification.verificationVersion !== 5) {
+  if (verification?.apiVersion !== 2 || verification.verificationVersion !== 6) {
     return 1
   }
 
