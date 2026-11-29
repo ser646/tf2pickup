@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { getPlayerCurrentTeams } from './get-player-current-teams'
+import { getPlayerCurrentTeams } from './get-player-current-teams'\nimport type { SteamId64 } from '../shared/types/steam-id-64'
 
 vi.mock('../environment', () => ({
   environment: { ETF2L_API_ENDPOINT: 'https://api.etf2l.org' },
 }))
 
-const steamId = '76561198000000001' as never
+const steamId = '76561198000000001' as SteamId64
 
 afterEach(() => vi.unstubAllGlobals())
 
