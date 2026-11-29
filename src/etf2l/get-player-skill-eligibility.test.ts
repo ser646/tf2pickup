@@ -49,16 +49,13 @@ function response(matches: Match[], lastPage = 1) {
 
 function mockApi(
   matches: Partial<Record<TeamType, Match[]>>,
-  options: { secondPage?: Match[] } = {},
+  _options: { secondPage?: Match[] } = {},
 ) {
   const fetch = vi.fn().mockImplementation((input: string | URL) => {
     const url = new URL(String(input))
     const teamType = url.searchParams.get('team_type') as TeamType
-    const page = Number(url.searchParams.get('page') ?? '1')
-    const pageMatches = page === 1 ? (matches[teamType] ?? []) : (options.secondPage ?? [])
-    return Promise.resolve(
-      response(pageMatches, page === 1 && teamType === '6on6' && options.secondPage ? 2 : 1),
-    )
+    const pageMatches = matches[teamType] ?? []
+    return Promise.resolve(response(pageMatches))
   })
   vi.stubGlobal('fetch', fetch)
   return fetch
@@ -133,11 +130,11 @@ describe('getPlayerSkillEligibility', () => {
     })
   })
 
-  it('checks the complete history, including matches on later pages', async () => {
-    const fetch = mockApi(
-      { '6on6': [match('Premiership', 1_400_000_000)] },
-      { secondPage: [match('Open', 1_700_000_000)] },
-    )
+  it('uses the ETF2L V2 player[] filter and bounded first-page queries', async () => {
+    const fetch = mockApi({
+      '6on6': [match('Open', 1_700_000_000)],
+      Highlander: [match('Mid', 1_600_000_000, { teamType: 'Highlander' })],
+    })
 
     await expect(getPlayerSkillEligibility(82350)).resolves.toEqual({
       maxLevel: 2,
@@ -145,12 +142,11 @@ describe('getPlayerSkillEligibility', () => {
       qualifyingMatches: 1,
     })
 
-    const playerRequests = fetch.mock.calls.map(([input]) => new URL(String(input)))
-    expect(playerRequests.every(url => url.searchParams.get('players') === '82350')).toBe(true)
-    expect(playerRequests.some(url => url.searchParams.get('page') === '2')).toBe(true)
-    expect(playerRequests.some(url => url.searchParams.get('team_type') === 'Highlander')).toBe(
-      true,
-    )
+    const requests = fetch.mock.calls.map(([input]) => new URL(String(input)))
+    expect(requests).toHaveLength(2)
+    expect(requests.every(url => url.searchParams.get('players[]') === '82350')).toBe(true)
+    expect(requests.every(url => url.searchParams.get('limit') === '100')).toBe(true)
+    expect(requests.every(url => url.searchParams.get('page') === '1')).toBe(true)
   })
 
   it('ignores cups and returns Newbie when no ranked match exists', async () => {
