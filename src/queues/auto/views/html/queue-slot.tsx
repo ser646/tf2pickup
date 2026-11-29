@@ -56,7 +56,7 @@ export async function QueueSlot(props: {
   )
 }
 
-async function PlayerInfo(props: { queue?: Queue; slot: QueueSlotModel; actor?: Actor }) {
+async function PlayerInfo(props: {\n  queue?: Queue\n  slot: QueueSlotModel\n  allSlots?: QueueSlotModel[]\n  actor?: Actor\n}) {
   if (!props.slot.player) {
     return <></>
   }
