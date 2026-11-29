@@ -54,7 +54,7 @@ describe('QueueSlot', () => {
       expect(slot!.getAttribute('data-player')).toBeUndefined()
     })
 
-    it('does not duplicate flexible players inside empty slots', async () => {
+    it('shows flexible players in their alternate empty class slots', async () => {
       const flexibleSlot = {
         ...emptySlot,
         id: 'medic-0' as QueueSlotId,
@@ -73,7 +73,7 @@ describe('QueueSlot', () => {
         defaultSkill: undefined,
       })
 
-      expect(parse(html).querySelector('.queue-slot-alternates')).toBeNull()
+      const alternate = parse(html).querySelector('.queue-slot-alternates')\n      expect(alternate).not.toBeNull()\n      expect(alternate?.text).toContain('Flexible Player')
     })
 
     it('renders no join button', async () => {
