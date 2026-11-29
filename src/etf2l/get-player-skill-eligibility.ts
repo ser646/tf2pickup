@@ -145,7 +145,6 @@ function levelForDivision(division: string, teamType: TeamType): 1 | 2 | 3 | 4 |
   if (/\b(prem|premiership)\b/.test(normalized)) return 5
   if (/\b(high|div(?:ision)?\s*[12][a-z]?)\b/.test(normalized)) return 4
   if (/\b(mid|div(?:ision)?\s*[34][a-z]?)\b/.test(normalized)) return 3
-  if (/\bopen\b/.test(normalized)) return 1
-  if (/\b(low|fresh|div(?:ision)?\s*[56][a-z]?)\b/.test(normalized)) return 2
+  if (/\b(open|low|fresh|div(?:ision)?\s*[56][a-z]?)\b/.test(normalized)) return 2
   return undefined
 }
