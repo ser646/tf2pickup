@@ -27,6 +27,25 @@ describe('getVerifiedSkillMaxLevel', () => {
     ).toBe(1)
   })
 
+  it('rejects cached verification results from before the corrected history lookup', () => {
+    expect(
+      getVerifiedSkillMaxLevel({
+        apiVersion: 2,
+        verificationVersion: 3,
+        maxLevel: 1,
+        qualifyingMatches: 0,
+      }),
+    ).toBe(1)
+    expect(
+      getVerifiedSkillMaxLevel({
+        apiVersion: 2,
+        verificationVersion: 3,
+        maxLevel: 4,
+        qualifyingMatches: 12,
+      }),
+    ).toBe(1)
+  })
+
   it('does not unlock higher levels when the current verification found no qualifying match', () => {
     expect(
       getVerifiedSkillMaxLevel({
@@ -49,7 +68,7 @@ describe('getVerifiedSkillMaxLevel', () => {
       expect(
         getVerifiedSkillMaxLevel({
           apiVersion: 2,
-          verificationVersion: 3,
+          verificationVersion: 4,
           maxLevel,
           qualifyingMatches: matches,
         }),
