@@ -10,7 +10,7 @@ export function getVerifiedSkillMaxLevel(
 ): Etf2lSkillVerification['maxLevel'] {
   if (
     verification?.apiVersion !== 2 ||
-    verification.verificationVersion !== 3 ||
+    verification.verificationVersion !== 4 ||
     verification.qualifyingMatches < 1
   ) {
     return 1
