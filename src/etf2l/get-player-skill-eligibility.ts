@@ -65,7 +65,7 @@ export async function getPlayerSkillEligibility(playerId: number): Promise<Etf2l
     lastPage = data.results.last_page
   }
 
-  type DivisionCount = { division: string; level: 2 | 3 | 4 | 5; count: number }
+  interface DivisionCount {\n    division: string\n    level: 2 | 3 | 4 | 5\n    count: number\n  }
   const counts = new Map<string, DivisionCount>()
   for (const match of matches) {
     const division =
