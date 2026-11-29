@@ -94,7 +94,7 @@ async function getPlayerMatches(
       (_, index) => start + index,
     )
     const batch = await Promise.all(
-      pageNumbers.map(async page => (await fetchMatchPage(playerId, teamType, page, signal)).matches),
+      pageNumbers.map(\n        async page => (await fetchMatchPage(playerId, teamType, page, signal)).matches,\n      ),
     )
     pages.push(...batch)
   }
