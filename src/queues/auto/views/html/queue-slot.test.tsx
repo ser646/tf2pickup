@@ -73,7 +73,9 @@ describe('QueueSlot', () => {
         defaultSkill: undefined,
       })
 
-      const alternate = parse(html).querySelector('.queue-slot-alternates')\n      expect(alternate).not.toBeNull()\n      expect(alternate?.text).toContain('Flexible Player')
+      const alternate = parse(html).querySelector('.queue-slot-alternates')
+      expect(alternate).not.toBeNull()
+      expect(alternate?.text).toContain('Flexible Player')
     })
 
     it('renders no join button', async () => {
