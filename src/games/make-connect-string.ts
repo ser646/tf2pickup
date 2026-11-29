@@ -4,7 +4,8 @@ interface MakeConnectStringProps {
   password: string | undefined
 }
 
-export function makeConnectString(props: MakeConnectStringProps) {
+// eslint-disable-next-line @typescript-eslint/require-await
+export async function makeConnectString(props: MakeConnectStringProps) {
   // The configured address is the public player-facing address. Preserve hostnames
   // so dynamic DNS records continue to work after the server's public IP changes.
   let connectString = `connect ${props.address}:${props.port}`
