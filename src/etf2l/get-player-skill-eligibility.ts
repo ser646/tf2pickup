@@ -51,6 +51,7 @@ interface SeasonExperience {
   teamType: TeamType
   matchCount: number
   highestLevel: 1 | 2 | 3 | 4 | 5
+  hasLowestTier: boolean
   highestDivision?: string
   playoffMatches: number
   grandFinal: boolean
@@ -137,21 +138,20 @@ export async function getPlayerSkillEligibility(
     if (!season.highestDivision) continue
     const isCurrentSeason = currentSeasonByType.get(season.teamType) === season.seasonNumber
     const isPreviousActiveSeason = previousActiveSeasonKeys.has(season.key)
-    const isLowestTierSeason = season.highestLevel <= 2
+    const isLowestTierSeason = season.hasLowestTier
     if (!isCurrentSeason && !isPreviousActiveSeason && !isLowestTierSeason) continue
 
-    let level = season.highestLevel
-    if (season.playoffMatches >= 3 || season.grandFinal) {
+    let level = isCurrentSeason || isPreviousActiveSeason ? season.highestLevel : 2
+    if ((isCurrentSeason || isPreviousActiveSeason) && (season.playoffMatches >= 3 || season.grandFinal)) {
       level = Math.min(5, level + 1) as 1 | 2 | 3 | 4 | 5
     }
 
-    if (!isCurrentSeason) {
+    if (!isCurrentSeason && isPreviousActiveSeason) {
       const decayPeriods = Math.max(
         0,
         Math.floor((Date.now() / 1000 - season.latestMatchTime) / twoYearsInSeconds),
       )
       level = decayLevel(level, decayPeriods)
-      if (!isPreviousActiveSeason && level > 2) continue
     }
 
     candidates.push({
@@ -256,6 +256,7 @@ function collectSeasonExperience(matches: PlayerMatch[]): SeasonExperience[] {
         teamType: match.teamType,
         matchCount: 0,
         highestLevel: 1,
+        hasLowestTier: false,
         playoffMatches: 0,
         grandFinal: false,
         latestMatchTime: 0,
@@ -269,6 +270,7 @@ function collectSeasonExperience(matches: PlayerMatch[]): SeasonExperience[] {
     const division =
       typeof match.division === 'string' ? match.division : (match.division?.name ?? '')
     const level = levelForDivision(division, match.teamType)
+    if (level === 2) season.hasLowestTier = true
     if (level !== undefined && level > season.highestLevel) {
       season.highestLevel = level
       season.highestDivision = division
