@@ -109,12 +109,11 @@ function parseEntries<TSchema extends z.ZodType>(
   value: unknown,
   schema: TSchema,
 ): z.output<TSchema>[] {
-  const values: unknown[] =
-    Array.isArray(value)
-      ? (value as unknown[])
-      : value !== null && typeof value === 'object'
-        ? Object.values(value as Record<string, unknown>)
-        : []
+  const values: unknown[] = Array.isArray(value)
+    ? (value as unknown[])
+    : value !== null && typeof value === 'object'
+      ? Object.values(value as Record<string, unknown>)
+      : []
 
   return values.flatMap(item => {
     const parsed = schema.safeParse(item)
