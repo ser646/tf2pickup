@@ -60,7 +60,10 @@ const skillLevels = [
   },
 ] as const
 
-export async function SkillOnboardingDialog(props: { actor?: User | undefined }) {
+export async function SkillOnboardingDialog(props: {
+  actor?: User | undefined
+  verificationError?: 'profile-not-linked' | 'unavailable'
+}) {
   const actor = props.actor
   if (!actor) return <></>
 
@@ -84,7 +87,8 @@ export async function SkillOnboardingDialog(props: { actor?: User | undefined })
     return <></>
   }
 
-  const verification = player.etf2lSkillVerification
+  const verification =
+    player.etf2lSkillVerification?.apiVersion === 2 ? player.etf2lSkillVerification : undefined
   const maxLevel = getVerifiedSkillMaxLevel(verification)
   const classes = gamemodeConfigs[Gamemode.sixes].classes
   const id = 'skill-onboarding-dialog'
@@ -114,7 +118,7 @@ export async function SkillOnboardingDialog(props: { actor?: User | undefined })
                 : maxLevel >= 4
                   ? 'ETF2L verified: High / Division 1–2 history found. Levels 1–4 are unlocked for every class.'
                   : maxLevel >= 3
-                    ? 'ETF2L verified: Mid history found. Levels 1–3 are unlocked for every class.'
+                    ? 'ETF2L verified: Mid / Division 3–4 history found. Levels 1–3 are unlocked for every class.'
                     : maxLevel >= 2
                       ? 'ETF2L verified: Open / Low history found. Levels 1–2 are unlocked for every class.'
                       : 'ETF2L checked: no qualifying Open / Low or higher 6v6 history found. Only Newbie is available.'}
@@ -122,23 +126,29 @@ export async function SkillOnboardingDialog(props: { actor?: User | undefined })
                 ? ' Highest qualifying division: ' + verification.highestDivision + '.'
                 : ''}
             </p>
+          ) : props.verificationError === 'profile-not-linked' ? (
+            <p class="rounded-md border border-zinc-700 bg-zinc-900 p-3 text-sm" role="status">
+              No ETF2L profile is linked to this Steam account. Newbie is available.
+            </p>
+          ) : props.verificationError === 'unavailable' ? (
+            <p class="rounded-md border border-zinc-700 bg-zinc-900 p-3 text-sm" role="status">
+              ETF2L history could not be checked right now. Refresh the page to try again. Newbie is always available.
+            </p>
           ) : (
-            <p class="text-sm text-zinc-400">
-              Verify your ETF2L 6v6 history to unlock Beginner, Familiar and higher levels. Newbie
-              is always available.
+            <p class="rounded-md border border-zinc-700 bg-zinc-900 p-3 text-sm" role="status">
+              Checking your ETF2L 6v6 match history automatically…
             </p>
           )}
 
-          {maxLevel === 1 && (
+          {!verification && !props.verificationError && (
             <form
+              class="hidden"
+              data-etf2l-auto-verification
               hx-post={'/players/' + actor.player.steamId + '/skill-onboarding/verify'}
+              hx-trigger="load"
               hx-target={'#' + id}
               hx-swap="outerHTML"
-            >
-              <button type="submit" class="button" data-variant="secondary">
-                Verify ETF2L history
-              </button>
-            </form>
+            />
           )}
 
           <form

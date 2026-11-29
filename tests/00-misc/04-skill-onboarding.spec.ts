@@ -32,6 +32,7 @@ async function setNewcomerEtf2lVerification(maxLevel: 1 | 2 | 3 | 4 | 5, highest
         {
           $set: {
             etf2lSkillVerification: {
+              apiVersion: 2,
               checkedAt: new Date(),
               maxLevel,
               highestDivision,
@@ -116,7 +117,7 @@ test('does not show skill onboarding when the feature is disabled @6v6', async (
   await expect(page.locator('#skill-onboarding-dialog')).toHaveCount(0)
 })
 
-test('unverified players can only choose Newbie and can start ETF2L verification @6v6', async ({
+test('unverified players automatically check ETF2L history and can choose Newbie @6v6', async ({
   page,
 }) => {
   await updateTestConfiguration(true)
@@ -126,7 +127,11 @@ test('unverified players can only choose Newbie and can start ETF2L verification
 
   const dialog = page.locator('#skill-onboarding-dialog')
   await expect(dialog).toBeVisible()
-  await expect(dialog.getByRole('button', { name: 'Verify ETF2L history' })).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Verify ETF2L history' })).toHaveCount(0)
+  await expect(dialog.locator('[data-etf2l-auto-verification]')).toHaveAttribute(
+    'hx-trigger',
+    'load',
+  )
   for (const className of ['Scout', 'Soldier', 'Demoman', 'Medic']) {
     const group = dialog.getByRole('group', { name: className })
     await expect(group.getByRole('radio', { name: 'Newbie' })).toBeEnabled()

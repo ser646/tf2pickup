@@ -284,7 +284,12 @@
       border: 1px dashed var(--color-zinc-500);
       border-radius: 5px;
       color: var(--color-zinc-300);
-      opacity: 0.5;
+      opacity: 0.8;
+
+      > svg {
+        flex-shrink: 0;
+        color: var(--color-emerald-300);
+      }
 
       > img {
         width: 20px;

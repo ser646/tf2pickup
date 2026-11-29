@@ -4,7 +4,6 @@ import { Etf2lApiError } from './errors/etf2l-api.error'
 
 const matchSchema = z
   .object({
-    competition: z.object({ id: z.number() }).loose(),
     division: z
       .union([z.string(), z.object({ name: z.string() }).loose()])
       .nullable()
@@ -27,14 +26,13 @@ export interface Etf2lSkillEligibility {
   qualifyingMatches: number
 }
 
-const pagesToCheck = 3
+const pagesToCheck = 20
 const matchesPerPage = 100
-const minimumMatches = 3
 
 /**
- * Checks completed ETF2L 6v6 matches. Three matches in the same competition
- * and division are required before that division can unlock a higher self-selected skill.
- * Only the newest 300 matches are inspected to keep API usage bounded.
+ * Checks completed ETF2L 6v6 matches from the v2 API. One completed match in
+ * a division is enough to establish that the player has competed at that tier.
+ * Up to 2,000 of the player's newest matches are inspected.
  */
 export async function getPlayerSkillEligibility(playerId: number): Promise<Etf2lSkillEligibility> {
   const matches: z.infer<typeof matchSchema>[] = []
@@ -42,7 +40,7 @@ export async function getPlayerSkillEligibility(playerId: number): Promise<Etf2l
 
   for (let page = 1; page <= Math.min(lastPage, pagesToCheck); page++) {
     const params = new URLSearchParams({
-      'players[]': String(playerId),
+      players: String(playerId),
       team_type: '6on6',
       scheduled: '0',
       limit: String(matchesPerPage),
@@ -59,24 +57,24 @@ export async function getPlayerSkillEligibility(playerId: number): Promise<Etf2l
     lastPage = data.results.last_page
   }
 
-  const counts = new Map<string, { division: string; count: number }>()
+  const counts = new Map<string, { division: string; level: 2 | 3 | 4 | 5; count: number }>()
   for (const match of matches) {
     const division =
       typeof match.division === 'string' ? match.division : (match.division?.name ?? '')
     if (!division) continue
 
-    const key = `${match.competition.id}:${division.toLowerCase()}`
+    const level = levelForDivision(division)
+    if (level === undefined) continue
+
+    const key = division.trim().toLowerCase()
     const current = counts.get(key)
-    counts.set(key, { division, count: (current?.count ?? 0) + 1 })
+    counts.set(key, { division, level, count: (current?.count ?? 0) + 1 })
   }
 
-  const qualifying = [...counts.values()].filter(item => item.count >= minimumMatches)
-  const eligible = qualifying
-    .map(item => ({ ...item, level: levelForDivision(item.division) }))
-    .filter((item): item is typeof item & { level: 2 | 3 | 4 | 5 } => item.level !== undefined)
-    .sort((a, b) => b.level - a.level || b.count - a.count)
+  const highest = [...counts.values()].sort(
+    (a, b) => b.level - a.level || b.count - a.count,
+  )[0]
 
-  const highest = eligible[0]
   return highest
     ? {
         maxLevel: highest.level,
@@ -87,10 +85,10 @@ export async function getPlayerSkillEligibility(playerId: number): Promise<Etf2l
 }
 
 function levelForDivision(division: string): 2 | 3 | 4 | 5 | undefined {
-  const normalized = division.trim().toLowerCase()
-  if (/^premiership$/.test(normalized)) return 5
-  if (/^(high|division\s*[12][a-z]?)$/.test(normalized)) return 4
-  if (/^mid(?:\s|$)/.test(normalized)) return 3
-  if (/^(open|low)(?:\s|$)/.test(normalized)) return 2
+  const normalized = division.trim().toLowerCase().replace(/\s+/g, ' ')
+  if (/\b(prem|premiership)\b/.test(normalized)) return 5
+  if (/\b(high|division\s*[12][a-z]?)\b/.test(normalized)) return 4
+  if (/\b(mid|division\s*[34][a-z]?)\b/.test(normalized)) return 3
+  if (/\b(low|open|division\s*[5-9][a-z]?)\b/.test(normalized)) return 2
   return undefined
 }

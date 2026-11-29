@@ -116,7 +116,15 @@ export default routes(async app => {
               : 'ETF2L is unavailable. Newbie is always available; verify ETF2L history to unlock more levels.',
           )
           if (request.isHtmx()) {
-            await reply.html(SkillOnboardingDialog({ actor: request.user }))
+            await reply.html(
+              SkillOnboardingDialog({
+                actor: request.user,
+                verificationError:
+                  error instanceof Etf2lApiError && error.response.status === 404
+                    ? 'profile-not-linked'
+                    : 'unavailable',
+              }),
+            )
             return
           }
           await reply.redirect('/')
@@ -132,6 +140,7 @@ export default routes(async app => {
             $set: {
               etf2lSkillVerification: {
                 ...eligibility,
+                apiVersion: 2,
                 checkedAt: new Date(),
               },
             },
@@ -145,7 +154,9 @@ export default routes(async app => {
           'ETF2L is unavailable. Newbie is always available; verify ETF2L history to unlock more levels.',
         )
         if (request.isHtmx()) {
-          await reply.html(SkillOnboardingDialog({ actor: request.user }))
+          await reply.html(
+            SkillOnboardingDialog({ actor: request.user, verificationError: 'unavailable' }),
+          )
           return
         }
         return await reply.redirect('/')

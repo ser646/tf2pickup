@@ -6,17 +6,24 @@ describe('getVerifiedSkillMaxLevel', () => {
     expect(getVerifiedSkillMaxLevel(undefined)).toBe(1)
   })
 
-  it('does not trust legacy levels without three qualifying matches', () => {
-    expect(getVerifiedSkillMaxLevel({ maxLevel: 3, qualifyingMatches: 0 })).toBe(1)
-    expect(getVerifiedSkillMaxLevel({ maxLevel: 3, qualifyingMatches: 2 })).toBe(1)
+  it('does not trust results from the retired v1 API', () => {
+    expect(
+      getVerifiedSkillMaxLevel({ apiVersion: undefined as never, maxLevel: 5, qualifyingMatches: 10 }),
+    ).toBe(1)
+  })
+
+  it('does not unlock higher levels when no qualifying match was found', () => {
+    expect(getVerifiedSkillMaxLevel({ apiVersion: 2, maxLevel: 3, qualifyingMatches: 0 })).toBe(1)
   })
 
   it.each([
-    [2, 3],
-    [3, 3],
-    [4, 3],
-    [5, 3],
-  ] as const)('uses the verified level %i when qualifying history exists', (maxLevel, matches) => {
-    expect(getVerifiedSkillMaxLevel({ maxLevel, qualifyingMatches: matches })).toBe(maxLevel)
+    [2, 1],
+    [3, 1],
+    [4, 1],
+    [5, 1],
+  ] as const)('uses v2 verified level %i when a qualifying match exists', (maxLevel, matches) => {
+    expect(
+      getVerifiedSkillMaxLevel({ apiVersion: 2, maxLevel, qualifyingMatches: matches }),
+    ).toBe(maxLevel)
   })
 })

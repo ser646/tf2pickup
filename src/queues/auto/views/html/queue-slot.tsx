@@ -7,6 +7,7 @@ import {
 import type { QueueModel } from '../../../../database/models/queue.model'
 import type { QueueSlotModel } from '../../../../database/models/queue-slot.model'
 import {
+  IconArrowsShuffle,
   IconClover,
   IconHeart,
   IconHeartFilled,
@@ -43,9 +44,13 @@ export async function QueueSlot(props: {
     slotContent = <PlayerInfo {...props} />
   }
 
-  const alternativePlayers = props.slot.player
-    ? []
-    : (props.allSlots ?? [props.slot])
+  const allSlots = props.allSlots ?? [props.slot]
+  const emptyClassSlots = allSlots.filter(
+    candidate => candidate.gameClass === props.slot.gameClass && !candidate.player,
+  )
+  const emptyClassSlotIndex = emptyClassSlots.findIndex(candidate => candidate.id === props.slot.id)
+  const alternativePlayers = !props.slot.player
+    ? allSlots
         .filter(
           candidate =>
             candidate.player &&
@@ -53,6 +58,14 @@ export async function QueueSlot(props: {
             (candidate.availableClasses ?? [candidate.gameClass]).includes(props.slot.gameClass),
         )
         .sort((a, b) => a.player!.name.localeCompare(b.player!.name))
+    : []
+  const alternativesForSlot =
+    emptyClassSlotIndex < 0
+      ? []
+      : alternativePlayers.length <= emptyClassSlots.length ||
+          emptyClassSlotIndex < emptyClassSlots.length - 1
+        ? alternativePlayers.slice(emptyClassSlotIndex, emptyClassSlotIndex + 1)
+        : alternativePlayers.slice(emptyClassSlotIndex)
 
   return (
     <div
@@ -65,12 +78,16 @@ export async function QueueSlot(props: {
       {!props.slot.player && alternativePlayers.length > 0 && (
         <div
           class="queue-slot-alternates"
-          aria-label={'Other players available for ' + props.slot.gameClass}
+          aria-label={'Flexible players who can switch to ' + props.slot.gameClass}
         >
           <span class="queue-slot-alternates-label">Also available</span>
           <div class="queue-slot-alternates-list">
-            {alternativePlayers.map(({ player }) => (
-              <div class="queue-slot-alternate" title={player!.name}>
+            {alternativesForSlot.map(({ player }) => (
+              <div
+                class="queue-slot-alternate"
+                title={player!.name + ' can move to another available class'}
+              >
+                <IconArrowsShuffle size={14} />
                 <img src={player!.avatarUrl} width="24" height="24" alt="" />
                 <span safe>{player!.name}</span>
               </div>
