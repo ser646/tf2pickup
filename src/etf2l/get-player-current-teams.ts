@@ -76,14 +76,14 @@ export async function getPlayerCurrentTeams(steamId: SteamId64): Promise<Etf2lCu
         const category = competition.category?.toLowerCase() ?? ''
         const name = competition.competition ?? competition.name ?? ''
         return (
-          (category.includes('season') || /season\s*\d+/i.test(name)) &&
+          (category.includes('season') || /season\s*\d+/i.test(name + ' ' + category)) &&
           !category.includes('cup') &&
           !name.toLowerCase().includes('cup')
         )
       })
       .map(competition => {
         const name = competition.competition ?? competition.name ?? ''
-        const season = /\bseason\s*(\d+)\b/i.exec(name)?.[1]
+        const season = /\bseason\s*(\d+)\b/i.exec(name + ' ' + (competition.category ?? ''))?.[1]
         const division =
           typeof competition.division === 'string'
             ? competition.division
