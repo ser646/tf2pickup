@@ -1,12 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { getPlayerCurrentTeams } from './get-player-current-teams'
-import type { SteamId64 } from '../shared/types/steam-id-64'
 
 vi.mock('../environment', () => ({
   environment: { ETF2L_API_ENDPOINT: 'https://api.etf2l.org' },
 }))
 
-const steamId = '76561198000000001' as SteamId64
+const playerId = 82350
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -55,12 +54,12 @@ describe('getPlayerCurrentTeams', () => {
     )
     vi.stubGlobal('fetch', fetch)
 
-    await expect(getPlayerCurrentTeams(steamId)).resolves.toEqual([
+    await expect(getPlayerCurrentTeams(playerId)).resolves.toEqual([
       { teamType: '6on6', seasonNumber: 53, division: 'Division 2' },
       { teamType: '9on9', seasonNumber: 36, division: 'Premiership' },
     ])
     expect(String(fetch.mock.calls[0]?.[0])).toBe(
-      'https://api.etf2l.org/player/76561198000000001/full',
+      'https://api.etf2l.org/player/82350/full',
     )
   })
 
