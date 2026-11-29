@@ -1,11 +1,10 @@
 import type { Etf2lSkillVerification } from '../database/models/player.model'
 
 export function getVerifiedSkillMaxLevel(
-  verification:
-    Pick<
-      Etf2lSkillVerification,
-      'apiVersion' | 'verificationVersion' | 'maxLevel' | 'qualifyingMatches'
-    > | undefined,
+  verification: Pick<
+    Etf2lSkillVerification,
+    'apiVersion' | 'verificationVersion' | 'maxLevel' | 'qualifyingMatches'
+  > | undefined,
 ): Etf2lSkillVerification['maxLevel'] {
   if (
     verification?.apiVersion !== 2 ||
