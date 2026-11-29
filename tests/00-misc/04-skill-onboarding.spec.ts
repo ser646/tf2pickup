@@ -33,7 +33,7 @@ async function setNewcomerEtf2lVerification(maxLevel: 1 | 2 | 3 | 4 | 5, highest
           $set: {
             etf2lSkillVerification: {
               apiVersion: 2,
-              verificationVersion: 4,
+              verificationVersion: 5,
               checkedAt: new Date(),
               maxLevel,
               highestDivision,
