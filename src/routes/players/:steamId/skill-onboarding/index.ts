@@ -141,7 +141,7 @@ export default routes(async app => {
               etf2lSkillVerification: {
                 ...eligibility,
                 apiVersion: 2,
-                verificationVersion: 3,
+                verificationVersion: 4,
                 checkedAt: new Date(),
               },
             },
