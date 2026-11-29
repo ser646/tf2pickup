@@ -90,6 +90,7 @@ export async function SkillOnboardingDialog(props: {
   const verification =
     player.etf2lSkillVerification?.apiVersion === 2 ? player.etf2lSkillVerification : undefined
   const maxLevel = getVerifiedSkillMaxLevel(verification)
+  const verificationPending = !verification && !props.verificationError
   const classes = gamemodeConfigs[Gamemode.sixes].classes
   const id = 'skill-onboarding-dialog'
 
@@ -141,7 +142,7 @@ export async function SkillOnboardingDialog(props: {
             </p>
           )}
 
-          {!verification && !props.verificationError && (
+          {verificationPending && (
             <form
               class="hidden"
               data-etf2l-auto-verification
@@ -169,6 +170,7 @@ export async function SkillOnboardingDialog(props: {
                 <fieldset
                   class="rounded-md border border-zinc-700 p-4"
                   data-skill-fieldset
+                  disabled={verificationPending}
                   tabindex="-1"
                 >
                   <legend class="px-2 text-lg font-bold" safe>
@@ -233,7 +235,12 @@ export async function SkillOnboardingDialog(props: {
               ))}
             </div>
             <div class="mt-5">
-              <button type="submit" class="button" data-variant="accent">
+              <button
+                type="submit"
+                class="button"
+                data-variant="accent"
+                disabled={verificationPending}
+              >
                 Save class skills
               </button>
             </div>

@@ -37,6 +37,7 @@ const matchesPerPage = 50
 export async function getPlayerSkillEligibility(playerId: number): Promise<Etf2lSkillEligibility> {
   const matches: z.infer<typeof matchSchema>[] = []
   let lastPage = 1
+  const signal = AbortSignal.timeout(30_000)
 
   for (let page = 1; page <= Math.min(lastPage, pagesToCheck); page++) {
     const params = new URLSearchParams({
@@ -47,7 +48,7 @@ export async function getPlayerSkillEligibility(playerId: number): Promise<Etf2l
       page: String(page),
     })
     const url = environment.ETF2L_API_ENDPOINT + '/matches?' + params.toString()
-    const response = await fetch(url)
+    const response = await fetch(url, { signal })
     if (!response.ok) {
       throw new Etf2lApiError(url, response, `${response.status} ${response.statusText}`)
     }
