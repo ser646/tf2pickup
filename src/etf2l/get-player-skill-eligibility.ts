@@ -57,7 +57,7 @@ export async function getPlayerSkillEligibility(playerId: number): Promise<Etf2l
     const url = environment.ETF2L_API_ENDPOINT + '/matches?' + params.toString()
     const response = await fetch(url, { signal })
     if (!response.ok) {
-      throw new Etf2lApiError(url, response, String(response.status) + ' ' + response.statusText)
+      throw new Etf2lApiError(url, response, `${response.status} ${response.statusText}`)
     }
 
     const data = await matchesResponseSchema.parseAsync(await response.json())
@@ -65,10 +65,13 @@ export async function getPlayerSkillEligibility(playerId: number): Promise<Etf2l
     lastPage = data.results.last_page
   }
 
-  const counts = new Map<string, { division: string; level: 2 | 3 | 4 | 5; count: number }>()
+  type DivisionCount = { division: string; level: 2 | 3 | 4 | 5; count: number }
+  const counts = new Map<string, DivisionCount>()
   for (const match of matches) {
     const division =
-      typeof match.division === 'string' ? match.division : (match.division?.name ?? '')
+      typeof match.division === 'string'
+        ? match.division
+        : (match.division?.name ?? '')
     const competitionId = match.competition?.id
     if (!division || !competitionId) continue
 
