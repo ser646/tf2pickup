@@ -158,6 +158,30 @@ describe('getPlayerSkillEligibility', () => {
     })
   })
 
+  it('retains low-tier experience from seasons older than the previous three active seasons', async () => {
+    mockApi(
+      {
+        '6on6': [
+          ...Array.from({ length: 3 }, (_, i) =>
+            match('6on6', 50, 'Unranked', { id: i + 1 }),
+          ),
+          ...Array.from({ length: 3 }, (_, i) =>
+            match('6on6', 51, 'Unranked', { id: i + 11 }),
+          ),
+          ...Array.from({ length: 3 }, (_, i) =>
+            match('6on6', 52, 'Unranked', { id: i + 21 }),
+          ),
+          match('6on6', 49, 'Open'),
+        ],
+      },
+      { currentSeasons: { '6on6': 53, '9on9': 36 } },
+    )
+    await expect(getPlayerSkillEligibility(123)).resolves.toMatchObject({
+      maxLevel: 2,
+      highestDivision: 'Open',
+    })
+  })
+
   it('counts matches across multiple competitions in the same season', async () => {
     mockApi(
       {
