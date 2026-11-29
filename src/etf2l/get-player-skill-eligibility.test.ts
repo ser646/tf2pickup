@@ -47,7 +47,9 @@ describe('getPlayerSkillEligibility', () => {
     ['Division 5', 2],
     ['Div 5', 2],
     ['Division 6', 2],
-  ] as const)('maps three completed %s matches in one competition to skill level %i', async (division, maxLevel) => {
+  ] as const)(
+    'maps three completed %s matches in one competition to skill level %i',
+    async (division, maxLevel) => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(matches(division))))
     await expect(getPlayerSkillEligibility(123)).resolves.toEqual({
       maxLevel,
@@ -76,7 +78,9 @@ describe('getPlayerSkillEligibility', () => {
     })
   })
 
-  it('does not combine matches from different competitions to reach the three-match threshold', async () => {
+  it(
+    'does not combine matches from different competitions to reach the three-match threshold',
+    async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue(
@@ -94,7 +98,9 @@ describe('getPlayerSkillEligibility', () => {
     })
   })
 
-  it('does not unlock levels for matches without a recognized division or competition', async () => {
+  it(
+    'does not unlock levels for matches without a recognized division or competition',
+    async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue(
@@ -111,7 +117,9 @@ describe('getPlayerSkillEligibility', () => {
     })
   })
 
-  it('uses the documented v2 players filter and only requests completed 6v6 matches', async () => {
+  it(
+    'uses the documented v2 players filter and only requests completed 6v6 matches',
+    async () => {
     const fetch = vi.fn().mockResolvedValue(response([]))
     vi.stubGlobal('fetch', fetch)
     await getPlayerSkillEligibility(82350)
