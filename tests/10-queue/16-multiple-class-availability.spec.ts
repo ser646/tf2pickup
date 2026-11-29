@@ -146,7 +146,9 @@ test('moves flexible players when a class specialist joins @6v6', async ({ users
     ),
   ).toHaveLength(1)
 
-  // Alternate availability is a hint for empty slots only, never content below a player.
+  // Alternate availability is shown only in the first free slot of a class,
+  // never below an occupied slot or repeated across the remaining empty slots.
+  const firstFreeSlotByClass = new Set<string>()
   for (const slotId of [
     'medic-1',
     'medic-2',
@@ -156,11 +158,14 @@ test('moves flexible players when a class specialist joins @6v6', async ({ users
     'scout-4',
   ] as const) {
     const slot = medicPage.slot(slotId).locator
-    if (await slot.getAttribute('data-player')) {
-      await expect(slot.locator('.queue-slot-alternates')).toHaveCount(0)
-    } else {
-      await expect(slot.locator('.queue-slot-alternates')).toHaveCount(1)
-    }
+    const gameClass = slotId.split('-')[0]
+    const occupied = !!(await slot.getAttribute('data-player'))
+    const isFirstFreeSlot = !occupied && !firstFreeSlotByClass.has(gameClass)
+    if (isFirstFreeSlot) firstFreeSlotByClass.add(gameClass)
+
+    await expect(slot.locator('.queue-slot-alternates')).toHaveCount(
+      isFirstFreeSlot && gameClass === 'scout' ? 1 : 0,
+    )
   }
 
   await Promise.all([
