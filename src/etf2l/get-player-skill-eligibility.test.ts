@@ -67,13 +67,7 @@ function mockApi(
     const isPlayerQuery = url.searchParams.has('players')
     if (!isPlayerQuery) {
       const currentSeason = options.currentSeasons?.[teamType]
-      return Promise.resolve(
-        response(
-          currentSeason
-            ? [match(teamType, currentSeason, null)]
-            : [],
-        ),
-      )
+      return Promise.resolve(response(currentSeason ? [match(teamType, currentSeason, null)] : []))
     }
 
     const page = Number(url.searchParams.get('page') ?? '1')
@@ -245,18 +239,21 @@ describe('getPlayerSkillEligibility', () => {
     ['Division 2', 3],
     ['Division 3', 2],
     ['Low', 2],
-  ] as const)('converts Highlander %s experience to 6v6 skill level %i', async (division, maxLevel) => {
-    mockApi(
-      {
-        '9on9': [match('9on9', 36, division)],
-      },
-      { currentSeasons: { '6on6': 53, '9on9': 36 } },
-    )
-    await expect(getPlayerSkillEligibility(123)).resolves.toMatchObject({
-      maxLevel,
-      highestDivision: division + ' (Highlander → 6v6)',
-    })
-  })
+  ] as const)(
+    'converts Highlander %s experience to 6v6 skill level %i',
+    async (division, maxLevel) => {
+      mockApi(
+        {
+          '9on9': [match('9on9', 36, division)],
+        },
+        { currentSeasons: { '6on6': 53, '9on9': 36 } },
+      )
+      await expect(getPlayerSkillEligibility(123)).resolves.toMatchObject({
+        maxLevel,
+        highestDivision: division + ' (Highlander → 6v6)',
+      })
+    },
+  )
 
   it('converts Highlander Premiership experience to 6v6 High', async () => {
     mockApi(
