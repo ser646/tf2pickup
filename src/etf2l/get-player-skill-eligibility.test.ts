@@ -50,13 +50,14 @@ describe('getPlayerSkillEligibility', () => {
   ] as const)(
     'maps three completed %s matches in one competition to skill level %i',
     async (division, maxLevel) => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(matches(division))))
-    await expect(getPlayerSkillEligibility(123)).resolves.toEqual({
-      maxLevel,
-      highestDivision: division,
-      qualifyingMatches: 3,
-    })
-  })
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(matches(division))))
+      await expect(getPlayerSkillEligibility(123)).resolves.toEqual({
+        maxLevel,
+        highestDivision: division,
+        qualifyingMatches: 3,
+      })
+    },
+  )
 
   it('uses the highest qualifying division across competitions and seasons', async () => {
     vi.stubGlobal(
@@ -81,58 +82,61 @@ describe('getPlayerSkillEligibility', () => {
   it(
     'does not combine matches from different competitions to reach the three-match threshold',
     async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue(
-        response([
-          ...matches('High', 2, 10),
-          ...matches('High', 1, 11),
-          ...matches('Open', 3, 12),
-        ]),
-      ),
-    )
-    await expect(getPlayerSkillEligibility(123)).resolves.toEqual({
-      maxLevel: 2,
-      highestDivision: 'Open',
-      qualifyingMatches: 3,
-    })
-  })
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue(
+          response([
+            ...matches('High', 2, 10),
+            ...matches('High', 1, 11),
+            ...matches('Open', 3, 12),
+          ]),
+        ),
+      )
+      await expect(getPlayerSkillEligibility(123)).resolves.toEqual({
+        maxLevel: 2,
+        highestDivision: 'Open',
+        qualifyingMatches: 3,
+      })
+    },
+  )
 
   it(
     'does not unlock levels for matches without a recognized division or competition',
     async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue(
-        response([
-          ...matches('Fresh', 3),
-          ...matches('Division 8?', 3),
-          ...matches('High', 3, 0),
-        ]),
-      ),
-    )
-    await expect(getPlayerSkillEligibility(123)).resolves.toEqual({
-      maxLevel: 1,
-      qualifyingMatches: 0,
-    })
-  })
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue(
+          response([
+            ...matches('Fresh', 3),
+            ...matches('Division 8?', 3),
+            ...matches('High', 3, 0),
+          ]),
+        ),
+      )
+      await expect(getPlayerSkillEligibility(123)).resolves.toEqual({
+        maxLevel: 1,
+        qualifyingMatches: 0,
+      })
+    },
+  )
 
   it(
     'uses the documented v2 players filter and only requests completed 6v6 matches',
     async () => {
-    const fetch = vi.fn().mockResolvedValue(response([]))
-    vi.stubGlobal('fetch', fetch)
-    await getPlayerSkillEligibility(82350)
-    const url = new URL(String(fetch.mock.calls[0]?.[0]))
-    expect(url.origin).toBe('https://api.etf2l.org')
-    expect(url.pathname).toBe('/matches')
-    expect(url.searchParams.getAll('players')).toEqual(['82350'])
-    expect(url.searchParams.has('players[]')).toBe(false)
-    expect(url.searchParams.get('team_type')).toBe('6on6')
-    expect(url.searchParams.get('scheduled')).toBe('0')
-    expect(url.searchParams.has('limit')).toBe(false)
-    expect(url.searchParams.get('page')).toBe('1')
-  })
+      const fetch = vi.fn().mockResolvedValue(response([]))
+      vi.stubGlobal('fetch', fetch)
+      await getPlayerSkillEligibility(82350)
+      const url = new URL(String(fetch.mock.calls[0]?.[0]))
+      expect(url.origin).toBe('https://api.etf2l.org')
+      expect(url.pathname).toBe('/matches')
+      expect(url.searchParams.getAll('players')).toEqual(['82350'])
+      expect(url.searchParams.has('players[]')).toBe(false)
+      expect(url.searchParams.get('team_type')).toBe('6on6')
+      expect(url.searchParams.get('scheduled')).toBe('0')
+      expect(url.searchParams.has('limit')).toBe(false)
+      expect(url.searchParams.get('page')).toBe('1')
+    },
+  )
 
   it('follows v2 pagination to inspect older player matches', async () => {
     const fetch = vi
