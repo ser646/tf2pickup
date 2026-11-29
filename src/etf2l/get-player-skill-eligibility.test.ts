@@ -47,10 +47,7 @@ function response(matches: Match[], lastPage = 1) {
   )
 }
 
-function mockApi(
-  matches: Partial<Record<TeamType, Match[]>>,
-  _options: { secondPage?: Match[] } = {},
-) {
+function mockApi(matches: Partial<Record<TeamType, Match[]>>) {
   const fetch = vi.fn().mockImplementation((input: string | URL) => {
     const url = new URL(String(input))
     const teamType = url.searchParams.get('team_type') as TeamType
