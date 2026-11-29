@@ -125,7 +125,7 @@ export default routes(async app => {
                     : 'unavailable',
               }),
             )
-            return
+            return reply
           }
           await reply.redirect('/')
           return
@@ -158,7 +158,7 @@ export default routes(async app => {
           reply.html(
             await SkillOnboardingDialog({ actor: request.user, verificationError: 'unavailable' }),
           )
-          return
+          return reply
         }
         return await reply.redirect('/')
       }
@@ -166,7 +166,7 @@ export default routes(async app => {
       request.flash('success', 'ETF2L history checked')
       if (request.isHtmx()) {
         reply.html(await SkillOnboardingDialog({ actor: request.user }))
-        return
+        return reply
       }
       await reply.redirect('/')
     },

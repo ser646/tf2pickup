@@ -101,7 +101,7 @@ export default routes(async app => {
             (await configuration.get('players.skill_onboarding_enabled'))
           ) {
             reply.html(await SkillOnboardingDialog({ actor: request.user }))
-            return
+            return reply
           }
           await reply.send('')
           return
