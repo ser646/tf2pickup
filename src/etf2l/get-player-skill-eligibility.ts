@@ -26,13 +26,12 @@ export interface Etf2lSkillEligibility {
   qualifyingMatches: number
 }
 
-const pagesToCheck = 20
-const matchesPerPage = 100
+const pagesToCheck = 50
 
 /**
  * Checks completed ETF2L 6v6 matches from the v2 API. One completed match in
  * a division is enough to establish that the player has competed at that tier.
- * Up to 2,000 of the player's newest matches are inspected.
+ * Up to 1,000 of the player's newest matches are inspected.
  */
 export async function getPlayerSkillEligibility(playerId: number): Promise<Etf2lSkillEligibility> {
   const matches: z.infer<typeof matchSchema>[] = []
@@ -43,7 +42,6 @@ export async function getPlayerSkillEligibility(playerId: number): Promise<Etf2l
       players: String(playerId),
       team_type: '6on6',
       scheduled: '0',
-      limit: String(matchesPerPage),
       page: String(page),
     })
     const url = environment.ETF2L_API_ENDPOINT + '/matches?' + params.toString()
@@ -87,6 +85,6 @@ function levelForDivision(division: string): 2 | 3 | 4 | 5 | undefined {
   if (/\b(prem|premiership)\b/.test(normalized)) return 5
   if (/\b(high|div(?:ision)?\s*[12][a-z]?)\b/.test(normalized)) return 4
   if (/\b(mid|div(?:ision)?\s*[34][a-z]?)\b/.test(normalized)) return 3
-  if (/\b(low|open|div(?:ision)?\s*[5-9][a-z]?)\b/.test(normalized)) return 2
+  if (/\b(low|open|div(?:ision)?\s*[56][a-z]?)\b/.test(normalized)) return 2
   return undefined
 }
