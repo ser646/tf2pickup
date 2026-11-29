@@ -35,7 +35,11 @@ const matchesResponseSchema = z.object({
 type Etf2lMatch = z.infer<typeof matchSchema>
 type TeamType = '6on6' | '9on9'
 
-interface Etf2lCurrentTeam {\n  teamType: TeamType\n  seasonNumber: number\n  division: string\n}
+interface Etf2lCurrentTeam {
+  teamType: TeamType
+  seasonNumber: number
+  division: string
+}
 
 interface PlayerMatch extends Etf2lMatch {
   teamType: TeamType
