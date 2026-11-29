@@ -89,6 +89,12 @@ export async function getPlayerSkillEligibility(
       return seasonNumber ? [[teamType, seasonNumber] as const] : []
     }),
   )
+  for (const currentTeam of currentTeams) {
+    const currentSeason = currentSeasonByType.get(currentTeam.teamType)
+    if (currentSeason === undefined || currentTeam.seasonNumber > currentSeason) {
+      currentSeasonByType.set(currentTeam.teamType, currentTeam.seasonNumber)
+    }
+  }
   const candidates: Array<{
     level: 1 | 2 | 3 | 4 | 5
     division: string
