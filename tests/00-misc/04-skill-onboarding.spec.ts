@@ -33,7 +33,7 @@ async function setNewcomerEtf2lVerification(maxLevel: 1 | 2 | 3 | 4 | 5, highest
           $set: {
             etf2lSkillVerification: {
               apiVersion: 2,
-              verificationVersion: 5,
+              verificationVersion: 6,
               checkedAt: new Date(),
               maxLevel,
               highestDivision,
@@ -160,7 +160,7 @@ test('new players can choose class skills and cannot bypass ETF2L level limits @
     const classGroup = dialog.getByRole('group', { name: className })
     await expect(classGroup).toBeVisible()
     await expect(classGroup.getByRole('radio', { name: 'Experienced' })).toBeDisabled()
-    await expect(classGroup.getByRole('radio', { name: 'Advanced' })).toBeDisabled()
+    await expect(classGroup.getByRole('radio', { name: 'Professional' })).toBeDisabled()
   }
 
   const bypass = await page.request.post(`/players/${newcomer.steamId}/skill-onboarding`, {
