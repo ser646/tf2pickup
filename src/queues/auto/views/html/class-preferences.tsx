@@ -65,6 +65,7 @@ export function ClassPreferences(props: {
     return (slot.availableClasses ?? [slot.gameClass]).some(
       alternateClass =>
         alternateClass !== props.gameClass &&
+        alternateClass !== slot.gameClass &&
         props.slots.some(candidate => candidate.gameClass === alternateClass && !candidate.player),
     )
   })

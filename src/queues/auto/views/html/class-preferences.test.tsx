@@ -205,6 +205,40 @@ describe('ClassPreferences', () => {
     ).not.toBeNull()
   })
 
+  it('keeps a full class header disabled when a flexible player has no other free class', () => {
+    const slots = [
+      {
+        queue: new ObjectId() as QueueId,
+        id: 'scout-1',
+        gameClass: Tf2ClassName.scout,
+        player: { steamId: '76561198000000002' as SteamId64, name: 'Scout', avatarUrl: '' },
+        ready: false,
+      },
+      {
+        queue: new ObjectId() as QueueId,
+        id: 'soldier-1',
+        gameClass: Tf2ClassName.soldier,
+        availableClasses: [Tf2ClassName.soldier, Tf2ClassName.scout],
+        player: { steamId: '76561198000000003' as SteamId64, name: 'Flexible', avatarUrl: '' },
+        ready: false,
+      },
+    ] as QueueSlotModel[]
+
+    const html = parse(
+      String(
+        ClassPreferences({
+          queue,
+          slots,
+          actor: actor as never,
+          defaultSkill: undefined,
+          gameClass: Tf2ClassName.scout,
+        }),
+      ),
+    )
+
+    expect(html.querySelector('button[data-class-primary][disabled]')).not.toBeNull()
+  })
+
   it('renders the original heading unchanged for signed-out viewers', () => {
     const html = parse(
       String(
