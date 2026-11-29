@@ -1,5 +1,4 @@
 import { z } from 'zod'
-import type { SteamId64 } from '../shared/types/steam-id-64'
 import { environment } from '../environment'
 
 const divisionSchema = z.union([z.string(), z.object({ name: z.string() }).loose()])
@@ -39,8 +38,8 @@ export interface Etf2lCurrentTeam {
   division: string
 }
 
-export async function getPlayerCurrentTeams(steamId: SteamId64): Promise<Etf2lCurrentTeam[]> {
-  const url = environment.ETF2L_API_ENDPOINT + '/player/' + steamId + '/full'
+export async function getPlayerCurrentTeams(playerId: number): Promise<Etf2lCurrentTeam[]> {
+  const url = environment.ETF2L_API_ENDPOINT + '/player/' + playerId + '/full'
   let response: Response
   try {
     response = await fetch(url, { signal: AbortSignal.timeout(10_000) })
