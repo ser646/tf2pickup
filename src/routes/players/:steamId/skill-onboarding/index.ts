@@ -133,10 +133,8 @@ export default routes(async app => {
       }
 
       try {
-        const eligibility = await etf2l.getPlayerSkillEligibility(
-          profile.id,
-          etf2l.getPlayerCurrentTeams(steamId),
-        )
+        const currentTeams = await etf2l.getPlayerCurrentTeams(steamId)
+        const eligibility = await etf2l.getPlayerSkillEligibility(profile.id, currentTeams)
         await players.update(
           steamId,
           {
