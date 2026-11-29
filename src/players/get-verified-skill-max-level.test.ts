@@ -46,7 +46,7 @@ describe('getVerifiedSkillMaxLevel', () => {
     ).toBe(1)
   })
 
-  it('does not unlock higher levels with fewer than three qualifying matches', () => {
+  it('allows current-season experience with one completed match', () => {
     expect(
       getVerifiedSkillMaxLevel({
         apiVersion: 2,
@@ -54,15 +54,7 @@ describe('getVerifiedSkillMaxLevel', () => {
         maxLevel: 4,
         qualifyingMatches: 1,
       }),
-    ).toBe(1)
-    expect(
-      getVerifiedSkillMaxLevel({
-        apiVersion: 2,
-        verificationVersion: 4,
-        maxLevel: 4,
-        qualifyingMatches: 2,
-      }),
-    ).toBe(1)
+    ).toBe(4)
   })
 
   it('does not unlock higher levels when the current verification found no qualifying match', () => {
