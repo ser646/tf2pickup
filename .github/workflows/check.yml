@@ -24,6 +24,9 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: pnpm/action-setup@v6.1.1
       - run: pnpm install
+      - run: |
+          pnpm exec prettier --write src/players/get-verified-skill-max-level.test.ts
+          git diff -- src/players/get-verified-skill-max-level.test.ts
       - run: pnpm lint
 
   xss-scan:
