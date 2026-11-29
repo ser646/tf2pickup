@@ -11,7 +11,6 @@ export function getVerifiedSkillMaxLevel(
   if (
     verification?.apiVersion !== 2 ||
     verification.verificationVersion !== 4 ||
-    verification.qualifyingMatches < 1
   ) {
     return 1
   }
