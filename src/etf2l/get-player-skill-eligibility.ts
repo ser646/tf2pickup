@@ -57,9 +57,10 @@ export async function getPlayerSkillEligibility(playerId: number): Promise<Etf2l
       const division =
         typeof match.division === 'string' ? match.division : (match.division?.name ?? '')
       const level = levelForDivision(division, match.teamType)
-      return level === undefined || match.time === null || match.time === undefined
+      const time = matchTimestamp(match.time)
+      return level === undefined || time === undefined
         ? undefined
-        : { division, level, time: match.time, teamType: match.teamType }
+        : { division, level, time, teamType: match.teamType }
     })
     .filter((match): match is NonNullable<typeof match> => match !== undefined)
     .sort((a, b) => b.time - a.time)[0]
@@ -106,7 +107,16 @@ async function fetchMatchPage(
   return { matches: data.results.data, lastPage: data.results.last_page }
 }
 
-function matchTimestamp(time: number | string | null | undefined): number | undefined {\n  if (typeof time === 'number' && Number.isFinite(time)) return time\n  if (typeof time === 'string') {\n    const parsed = Date.parse(time)\n    if (Number.isFinite(parsed)) return parsed\n  }\n  return undefined\n}\n\nfunction isCup(match: Etf2lMatch): boolean {
+function matchTimestamp(time: number | string | null | undefined): number | undefined {
+  if (typeof time === 'number' && Number.isFinite(time)) return time
+  if (typeof time === 'string') {
+    const parsed = Date.parse(time)
+    if (Number.isFinite(parsed)) return parsed
+  }
+  return undefined
+}
+
+function isCup(match: Etf2lMatch): boolean {
   const name = match.competition?.name?.toLowerCase() ?? ''
   const category = match.competition?.category?.toLowerCase() ?? ''
   return name.includes('cup') || category.includes('cup') || name.includes('nations')
