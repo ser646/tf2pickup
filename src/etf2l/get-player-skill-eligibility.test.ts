@@ -148,7 +148,9 @@ describe('getPlayerSkillEligibility', () => {
     const playerRequests = fetch.mock.calls.map(([input]) => new URL(String(input)))
     expect(playerRequests.every(url => url.searchParams.get('players') === '82350')).toBe(true)
     expect(playerRequests.some(url => url.searchParams.get('page') === '2')).toBe(true)
-    expect(playerRequests.some(url => url.searchParams.get('team_type') === 'Highlander')).toBe(\n      true,\n    )
+    expect(playerRequests.some(url => url.searchParams.get('team_type') === 'Highlander')).toBe(
+      true,
+    )
   })
 
   it('ignores cups and returns Newbie when no ranked match exists', async () => {
