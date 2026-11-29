@@ -17,10 +17,10 @@ describe('getPlayerCurrentTeams', () => {
           player: {
             teams: [
               {
-                type: '6on6',
+                type: '6v6',
                 competitions: {
                   '100': {
-                    category: 'Season',
+                    category: '6v6 Season',
                     competition: 'ETF2L 6v6 Season 52',
                     division: { name: 'Division 3' },
                   },
@@ -40,7 +40,7 @@ describe('getPlayerCurrentTeams', () => {
                 type: 'Highlander',
                 competitions: [
                   {
-                    category: 'Season 36',
+                    category: 'Highlander Season',
                     competition: 'Highlander Season 36',
                     division: { name: 'Premiership' },
                   },
