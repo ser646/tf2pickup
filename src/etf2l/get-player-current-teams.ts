@@ -39,7 +39,7 @@ export interface Etf2lCurrentTeam {
 }
 
 export async function getPlayerCurrentTeams(playerId: number): Promise<Etf2lCurrentTeam[]> {
-  const url = environment.ETF2L_API_ENDPOINT + '/player/' + playerId + '/full'
+  const url = environment.ETF2L_API_ENDPOINT + '/player/' + playerId
   let response: Response
   try {
     response = await fetch(url, { signal: AbortSignal.timeout(10_000) })
