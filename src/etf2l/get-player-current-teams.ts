@@ -27,9 +27,11 @@ const playerSchema = z
   .loose()
 
 const directPlayerResponseSchema = z.object({ player: playerSchema }).loose()
-const wrappedPlayerResponseSchema = z.object({
-  response: z.object({ player: playerSchema }).loose(),
-}).loose()
+const wrappedPlayerResponseSchema = z
+  .object({
+    response: z.object({ player: playerSchema }).loose(),
+  })
+  .loose()
 
 export interface Etf2lCurrentTeam {
   teamType: '6on6' | '9on9'
