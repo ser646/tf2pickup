@@ -61,7 +61,7 @@ describe('getVerifiedSkillMaxLevel', () => {
     expect(
       getVerifiedSkillMaxLevel({
         apiVersion: 2,
-        verificationVersion: 5,
+        verificationVersion: 6,
         maxLevel: 4,
         qualifyingMatches: 1,
       }),
@@ -72,7 +72,7 @@ describe('getVerifiedSkillMaxLevel', () => {
     expect(
       getVerifiedSkillMaxLevel({
         apiVersion: 2,
-        verificationVersion: 5,
+        verificationVersion: 6,
         maxLevel: 1,
         qualifyingMatches: 0,
       }),
@@ -90,7 +90,7 @@ describe('getVerifiedSkillMaxLevel', () => {
       expect(
         getVerifiedSkillMaxLevel({
           apiVersion: 2,
-          verificationVersion: 5,
+          verificationVersion: 6,
           maxLevel,
           qualifyingMatches: matches,
         }),
