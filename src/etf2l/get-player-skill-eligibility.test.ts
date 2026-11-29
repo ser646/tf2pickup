@@ -304,7 +304,7 @@ describe('getPlayerSkillEligibility', () => {
       .filter(url => url.searchParams.has('players'))
     expect(playerRequests.some(url => url.searchParams.get('players') === '82350')).toBe(true)
     expect(playerRequests.every(url => url.searchParams.has('players[]') === false)).toBe(true)
-    expect(playerRequests.every(url => url.searchParams.get('limit') === '50')).toBe(true)
+    expect(playerRequests.every(url => !url.searchParams.has('limit'))).toBe(true)
     expect(playerRequests.some(url => url.searchParams.get('team_type') === '6on6')).toBe(true)
     expect(playerRequests.some(url => url.searchParams.get('team_type') === 'Highlander')).toBe(true)
     expect(playerRequests.some(url => url.searchParams.get('page') === '2')).toBe(true)
