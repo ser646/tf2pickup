@@ -44,14 +44,10 @@ const concurrentRequests = 8
  * Uses the division from the player's most recently played regular ETF2L match.
  * The latest match is selected across both 6v6 and Highlander, regardless of season.
  */
-export async function getPlayerSkillEligibility(
-  playerId: number,
-): Promise<Etf2lSkillEligibility> {
+export async function getPlayerSkillEligibility(playerId: number): Promise<Etf2lSkillEligibility> {
   const signal = AbortSignal.timeout(30_000)
   const matchesByType = await Promise.all(
-    (['6on6', 'Highlander'] as const).map(teamType =>
-      getPlayerMatches(playerId, teamType, signal),
-    ),
+    (['6on6', 'Highlander'] as const).map(teamType => getPlayerMatches(playerId, teamType, signal)),
   )
 
   const latest = matchesByType
@@ -73,9 +69,7 @@ export async function getPlayerSkillEligibility(
   return {
     maxLevel: latest.level,
     highestDivision:
-      latest.teamType === 'Highlander'
-        ? latest.division + ' (Highlander → 6v6)'
-        : latest.division,
+      latest.teamType === 'Highlander' ? latest.division + ' (Highlander → 6v6)' : latest.division,
     qualifyingMatches: 1,
   }
 }
