@@ -1,7 +1,6 @@
 import { z } from 'zod'
 import { environment } from '../environment'
 import { Etf2lApiError } from './errors/etf2l-api.error'
-import type { Etf2lCurrentTeam } from './get-player-current-teams'
 
 const matchSchema = z
   .object({
@@ -35,6 +34,8 @@ const matchesResponseSchema = z.object({
 
 type Etf2lMatch = z.infer<typeof matchSchema>
 type TeamType = '6on6' | '9on9'
+
+interface Etf2lCurrentTeam {\n  teamType: TeamType\n  seasonNumber: number\n  division: string\n}
 
 interface PlayerMatch extends Etf2lMatch {
   teamType: TeamType
@@ -73,13 +74,12 @@ const twoYearsInSeconds = 2 * 365.25 * 24 * 60 * 60
  */
 export async function getPlayerSkillEligibility(
   playerId: number,
-  currentTeams: Etf2lCurrentTeam[] | Promise<Etf2lCurrentTeam[]> = [],
+  currentTeams: Etf2lCurrentTeam[] = [],
 ): Promise<Etf2lSkillEligibility> {
   const signal = AbortSignal.timeout(30_000)
   const teamTypes: TeamType[] = ['6on6', '9on9']
 
-  const [resolvedCurrentTeams, currentSeasons, matchesByType] = await Promise.all([
-    currentTeams,
+  const [currentSeasons, matchesByType] = await Promise.all([
     Promise.all(teamTypes.map(teamType => getCurrentSeasonNumber(teamType, signal))),
     Promise.all(teamTypes.map(teamType => getPlayerMatches(playerId, teamType, signal))),
   ])
@@ -90,18 +90,19 @@ export async function getPlayerSkillEligibility(
       return seasonNumber ? [[teamType, seasonNumber] as const] : []
     }),
   )
-  for (const currentTeam of resolvedCurrentTeams) {
+  for (const currentTeam of currentTeams) {
     const currentSeason = currentSeasonByType.get(currentTeam.teamType)
     if (currentSeason === undefined || currentTeam.seasonNumber > currentSeason) {
       currentSeasonByType.set(currentTeam.teamType, currentTeam.seasonNumber)
     }
   }
-  const candidates: Array<{
+  interface SkillCandidate {
     level: 1 | 2 | 3 | 4 | 5
     division: string
     matches: number
     label: string
-  }> = []
+  }
+  const candidates: SkillCandidate[] = []
   for (const currentTeam of currentTeams) {
     const currentSeason = currentSeasonByType.get(currentTeam.teamType)
     if (currentSeason === undefined || currentSeason !== currentTeam.seasonNumber) continue
