@@ -10,8 +10,32 @@ describe('getVerifiedSkillMaxLevel', () => {
     expect(getVerifiedSkillMaxLevel({ maxLevel: 5, qualifyingMatches: 10 })).toBe(1)
   })
 
-  it('does not unlock higher levels when no qualifying match was found', () => {
-    expect(getVerifiedSkillMaxLevel({ apiVersion: 2, maxLevel: 3, qualifyingMatches: 0 })).toBe(1)
+  it('rechecks old v2 results produced by the previous broken filter', () => {
+    expect(
+      getVerifiedSkillMaxLevel({
+        apiVersion: 2,
+        maxLevel: 1,
+        qualifyingMatches: 0,
+      }),
+    ).toBe(1)
+    expect(
+      getVerifiedSkillMaxLevel({
+        apiVersion: 2,
+        maxLevel: 4,
+        qualifyingMatches: 10,
+      }),
+    ).toBe(1)
+  })
+
+  it('does not unlock higher levels when the current verification found no qualifying match', () => {
+    expect(
+      getVerifiedSkillMaxLevel({
+        apiVersion: 2,
+        verificationVersion: 3,
+        maxLevel: 3,
+        qualifyingMatches: 0,
+      }),
+    ).toBe(1)
   })
 
   it.each([
@@ -19,9 +43,17 @@ describe('getVerifiedSkillMaxLevel', () => {
     [3, 1],
     [4, 1],
     [5, 1],
-  ] as const)('uses v2 verified level %i when a qualifying match exists', (maxLevel, matches) => {
-    expect(getVerifiedSkillMaxLevel({ apiVersion: 2, maxLevel, qualifyingMatches: matches })).toBe(
-      maxLevel,
-    )
-  })
+  ] as const)(
+    'uses the current verified level %i when a qualifying match exists',
+    (maxLevel, matches) => {
+      expect(
+        getVerifiedSkillMaxLevel({
+          apiVersion: 2,
+          verificationVersion: 3,
+          maxLevel,
+          qualifyingMatches: matches,
+        }),
+      ).toBe(maxLevel)
+    },
+  )
 })
