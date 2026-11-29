@@ -26,7 +26,8 @@ export interface Etf2lSkillEligibility {
   qualifyingMatches: number
 }
 
-const pagesToCheck = 50
+const pagesToCheck = 20
+const matchesPerPage = 50
 
 /**
  * Checks completed ETF2L 6v6 matches from the v2 API. One completed match in
@@ -42,6 +43,7 @@ export async function getPlayerSkillEligibility(playerId: number): Promise<Etf2l
       players: String(playerId),
       team_type: '6on6',
       scheduled: '0',
+      limit: String(matchesPerPage),
       page: String(page),
     })
     const url = environment.ETF2L_API_ENDPOINT + '/matches?' + params.toString()
