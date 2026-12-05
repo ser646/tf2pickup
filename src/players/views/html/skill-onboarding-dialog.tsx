@@ -60,7 +60,7 @@ const skillLevels = [
   },
 ] as const
 
-function getVerificationSummary(maxLevel: number, qualifyingMatches: number): string {
+function getVerificationSummary(maxLevel: number): string {
   if (maxLevel >= 5) return 'ETF2L verified: Premiership. Levels 1–5 are unlocked.'
   if (maxLevel >= 4) return 'ETF2L verified: High / Division 1–2. Levels 1–4 are unlocked.'
   if (maxLevel >= 3) return 'ETF2L verified: Mid. Levels 1–3 are unlocked.'
@@ -126,7 +126,7 @@ export async function SkillOnboardingDialog(props: {
 
           {verification ? (
             <p class="rounded-md border border-zinc-700 bg-zinc-900 p-3 text-sm" role="status" safe>
-              {getVerificationSummary(maxLevel, verification.qualifyingMatches)}
+              {getVerificationSummary(maxLevel)}
             </p>
           ) : props.verificationError === 'profile-not-linked' ? (
             <p class="rounded-md border border-zinc-700 bg-zinc-900 p-3 text-sm" role="status">
