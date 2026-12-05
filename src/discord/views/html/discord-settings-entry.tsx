@@ -125,13 +125,19 @@ export async function DiscordSettingsEntry(props: { steamId: SteamId64 }) {
               </code>
               <button
                 type="button"
-                class="button shrink-0"
+                class="button group relative shrink-0"
                 data-variant="darker"
                 hx-ext="copy-to-clipboard"
                 data-copy-to-clipboard={`/link code:${generatedCode}`}
-                data-copied-text="Copied!"
+                aria-label="Copy Discord linking command"
               >
                 Copy command
+                <span
+                  role="status"
+                  class="pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 w-max -translate-x-1/2 rounded-md border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity group-data-[copied]:opacity-100"
+                >
+                  Copied to clipboard!
+                </span>
               </button>
             </div>
           </div>
