@@ -125,7 +125,7 @@ export async function DiscordSettingsEntry(props: { steamId: SteamId64 }) {
               </code>
               <button
                 type="button"
-                class="button group relative shrink-0"
+                class="button group relative shrink-0 transition-all duration-150 ease-out hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 active:scale-[0.97] active:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400 motion-reduce:transition-none"
                 data-variant="darker"
                 hx-ext="copy-to-clipboard"
                 data-copy-to-clipboard={`/link code:${generatedCode}`}
@@ -134,7 +134,7 @@ export async function DiscordSettingsEntry(props: { steamId: SteamId64 }) {
                 Copy command
                 <span
                   role="status"
-                  class="pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 w-max -translate-x-1/2 rounded-md border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity group-data-[copied]:opacity-100"
+                  class="pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 w-max -translate-x-1/2 translate-y-1 rounded-md border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-[opacity,transform] duration-200 ease-out group-data-[copied]:translate-y-0 group-data-[copied]:opacity-100 motion-reduce:transition-none"
                 >
                   Copied to clipboard!
                 </span>
