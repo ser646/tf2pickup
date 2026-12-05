@@ -11,6 +11,7 @@ import { Tf2Team } from '../../../shared/types/tf2-team'
 import type { SteamId64 } from '../../../shared/types/steam-id-64'
 import { VoiceServerType } from '../../../shared/types/voice-server-type'
 import { JoinVoiceButton } from './join-voice-button'
+import { toDiscordDeepLink } from '../../../discord/deep-link'
 
 vi.mock('../../../configuration', () => ({
   configuration: { get: vi.fn() },
@@ -26,6 +27,7 @@ vi.mock('../../../mumble/is-verification-enabled', () => ({
 
 const steamId = '76561198000000001' as SteamId64
 const discordUrl = 'https://discord.com/channels/100/200'
+const discordDeepLink = 'discord://-/channels/100/200'
 
 const game = {
   number: 42 as GameNumber,
@@ -43,12 +45,35 @@ const game = {
   ],
 }
 
+describe('toDiscordDeepLink()', () => {
+  it.each(['https://discord.com/channels/100/200', 'https://discordapp.com/channels/100/200/300'])(
+    'converts %s to a desktop app deep link',
+    url => {
+      expect(toDiscordDeepLink(url)).toBe(discordDeepLink)
+    },
+  )
+
+  it.each([
+    ['https://discord.gg/exampleInvite', 'discord://-/invite/exampleInvite'],
+    ['https://discord.com/invite/exampleInvite', 'discord://-/invite/exampleInvite'],
+  ])('converts server invite %s to a desktop app deep link', (url, deepLink) => {
+    expect(toDiscordDeepLink(url)).toBe(deepLink)
+  })
+
+  it('leaves unrelated URLs unchanged', () => {
+    expect(toDiscordDeepLink('https://example.com/channels/100/200')).toBe(
+      'https://example.com/channels/100/200',
+    )
+  })
+})
+
 describe('JoinVoiceButton', () => {
   beforeEach(() => {
     vi.mocked(configuration.get).mockResolvedValue(VoiceServerType.discord)
     vi.mocked(players.bySteamId).mockResolvedValue({
       mumbleCertificate: undefined,
       discordLink: undefined,
+      preferences: {},
     } as Awaited<ReturnType<typeof players.bySteamId>>)
     vi.mocked(isVerificationEnabled).mockResolvedValue(false)
   })
@@ -58,21 +83,30 @@ describe('JoinVoiceButton', () => {
     const root = parse(html)
 
     expect(root.querySelector('a[href="/discord/link"]')?.text).toContain('link Discord')
-    expect(root.querySelector('a[href="https://discord.com/channels/100/200"]')).toBeNull()
+    expect(root.querySelector(`a[href="${discordUrl}"]`)).toBeNull()
   })
 
-  it('shows the Discord channel link after the player has linked Discord', async () => {
+  it('shows the app/browser chooser for linked Discord players', async () => {
     vi.mocked(players.bySteamId).mockResolvedValue({
       mumbleCertificate: undefined,
       discordLink: { userId: '123456789012345678', linkedAt: new Date() },
+      preferences: {},
     } as Awaited<ReturnType<typeof players.bySteamId>>)
 
     const html = await JoinVoiceButton({ game, actor: steamId })
     const root = parse(html)
+    const link = root.querySelector(`a[href="${discordUrl}"]`)
 
-    expect(root.querySelector('a[href="https://discord.com/channels/100/200"]')?.text).toContain(
-      'join voice',
+    expect(link?.text).toContain('join voice')
+    expect(link?.getAttribute('data-discord-deep-link')).toBe(discordDeepLink)
+    expect(root.querySelector('[data-discord-voice-dialog]')).not.toBeNull()
+    expect(root.querySelector('[data-discord-voice-choice="app"]')?.text).toContain(
+      'Open in desktop app',
     )
+    expect(root.querySelector('[data-discord-voice-choice="browser"]')?.text).toContain(
+      'Open in browser',
+    )
+    expect(root.querySelector('[data-discord-voice-remember]')).not.toBeNull()
     expect(root.querySelector('a[href="/discord/link"]')).toBeNull()
   })
 

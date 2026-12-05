@@ -141,4 +141,15 @@ export const queuePresets: QueuePreset[] = [
     launchMode: 'auto',
     maps: ultitrioMaps,
   },
+  {
+    slug: 'auto-1v1',
+    name: '1v1',
+    gamemode: Gamemode.onevone,
+    launchMode: 'auto',
+    maps: [
+      { name: 'cp_process_f12', execConfig: 'etf2l_6v6_5cp' },
+      { name: 'cp_sunshine', execConfig: 'etf2l_6v6_5cp' },
+      { name: 'cp_gullywash_f9', execConfig: 'etf2l_6v6_5cp' },
+    ],
+  },
 ]

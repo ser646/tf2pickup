@@ -5,6 +5,7 @@ import type { GameModel } from '../../../database/models/game.model'
 import { IconHeadset } from '../../../html/components/icons'
 import { isVerificationEnabled } from '../../../mumble/is-verification-enabled'
 import { players } from '../../../players'
+import { toDiscordDeepLink } from '../../../discord/deep-link'
 import type { SteamId64 } from '../../../shared/types/steam-id-64'
 
 export async function JoinVoiceButton(props: {
@@ -36,7 +37,11 @@ async function JoinVoiceButtonContent(props: {
   }
 
   const [player, voiceServerType] = await Promise.all([
-    players.bySteamId(props.actor, ['mumbleCertificate', 'discordLink']),
+    players.bySteamId(props.actor, [
+      'mumbleCertificate',
+      'discordLink',
+      'preferences.discordVoiceLaunchMode',
+    ]),
     configuration.get('games.voice_server_type'),
   ])
 
@@ -54,15 +59,48 @@ async function JoinVoiceButtonContent(props: {
     )
   }
 
+  const isDiscord = voiceServerType === VoiceServerType.discord
   const needsVerification =
     voiceServerType === VoiceServerType.mumble &&
     !player.mumbleCertificate &&
     (await isVerificationEnabled())
 
+  if (!isDiscord) {
+    return (
+      <>
+        <a
+          href={slot.voiceServerUrl}
+          class="button"
+          hx-boost="false"
+          data-umami-event="join-voice"
+          data-umami-event-game-number={props.game.number}
+          data-umami-event-game-state={props.game.state}
+        >
+          <IconHeadset size={24} />
+          join voice
+        </a>
+        {needsVerification && (
+          <a
+            href="/mumble"
+            class="text-center text-sm underline"
+            data-umami-event="mumble-verification-hint"
+          >
+            Mumble not verified, set up
+          </a>
+        )}
+      </>
+    )
+  }
+
+  const dialogId = `discord-voice-launch-${props.game.number}`
   return (
     <>
       <a
         href={slot.voiceServerUrl}
+        data-discord-voice-launch
+        data-discord-deep-link={toDiscordDeepLink(slot.voiceServerUrl)}
+        data-discord-voice-preference={player.preferences.discordVoiceLaunchMode}
+        data-discord-voice-dialog={dialogId}
         class="button"
         hx-boost="false"
         data-umami-event="join-voice"
@@ -72,6 +110,33 @@ async function JoinVoiceButtonContent(props: {
         <IconHeadset size={24} />
         join voice
       </a>
+      <dialog
+        id={dialogId}
+        class="w-[440px] max-w-[calc(100vw-32px)] rounded-2xl bg-zinc-900 p-6 text-zinc-100 shadow-xl"
+        data-discord-voice-dialog
+      >
+        <div class="flex flex-col gap-5">
+          <h2 class="text-xl font-bold">Open Discord voice</h2>
+          <p>Where would you like to open the voice channel?</p>
+          <div class="flex flex-wrap justify-end gap-3">
+            <button type="button" class="button" data-discord-voice-choice="browser">
+              Open in browser
+            </button>
+            <button
+              type="button"
+              class="button"
+              data-variant="accent"
+              data-discord-voice-choice="app"
+            >
+              Open in desktop app
+            </button>
+          </div>
+          <label class="flex items-center gap-2 text-sm">
+            <input type="checkbox" data-discord-voice-remember class="accent-crimson-600" />
+            Remember my choice
+          </label>
+        </div>
+      </dialog>
       {needsVerification && (
         <a
           href="/mumble"

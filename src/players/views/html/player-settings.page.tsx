@@ -13,6 +13,7 @@ import { DiscordSettingsEntry } from '../../../discord/views/html/discord-settin
 export async function PlayerSettingsPage() {
   const user = requestContext.get('user')!
   const soundVolume = user.player.preferences.soundVolume ?? 1
+  const discordVoiceLaunchMode = user.player.preferences.discordVoiceLaunchMode
 
   return (
     <Layout title={makeTitle('Settings')}>
@@ -39,6 +40,35 @@ export async function PlayerSettingsPage() {
                   class="accent-crimson-600 w-[357px] max-w-full"
                 ></input>
               </div>
+            </div>
+
+            <div class="flex flex-col gap-3">
+              <label for="discord-voice-launch-mode">Open Discord voice in:</label>
+              <select
+                id="discord-voice-launch-mode"
+                name="discordVoiceLaunchMode"
+                class="input max-w-sm"
+              >
+                <option value="app" selected={discordVoiceLaunchMode !== 'browser'}>
+                  Desktop app
+                </option>
+                <option value="browser" selected={discordVoiceLaunchMode === 'browser'}>
+                  Web browser
+                </option>
+              </select>
+              <label class="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  name="rememberDiscordVoiceLaunchChoice"
+                  value="true"
+                  checked={!!discordVoiceLaunchMode}
+                  class="accent-crimson-600"
+                />
+                Remember my choice
+              </label>
+              <p class="text-sm text-zinc-400">
+                When disabled, you will be asked where to open Discord each time you join voice.
+              </p>
             </div>
 
             <div class="page-actions mt-3">

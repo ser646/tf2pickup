@@ -1,6 +1,7 @@
 import { millisecondsToSeconds } from 'date-fns'
 import type { QueueModel } from '../../../../database/models/queue.model'
 import { gamemodeConfigs } from '../../../../gamemodes/configs'
+import { Gamemode } from '../../../../shared/types/gamemode'
 import { QueueTabs } from '../../../../html/components/queue-tabs'
 import { Switch } from '../../../../html/components/switch'
 import { queues } from '../../../../queues'
@@ -59,7 +60,7 @@ export async function QueueSettingsPage(props: { queue: QueueModel }) {
             />
           </div>
 
-          {queue.launchMode === 'auto' && (
+          {queue.launchMode === 'auto' && queue.gamemode !== Gamemode.onevone && (
             <div class="group flex flex-row items-center justify-between">
               <dl>
                 <dt>

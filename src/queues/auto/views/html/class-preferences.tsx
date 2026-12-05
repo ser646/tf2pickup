@@ -53,11 +53,22 @@ export function ClassPreferences(props: {
 
   const ownSlot = props.slots.find(slot => slot.player?.steamId === props.actor?.steamId)
   const classSlots = props.slots.filter(slot => slot.gameClass === props.gameClass)
+  const flexibleClassSlot = classSlots.find(slot => {
+    if (!slot.player) return false
+
+    return (slot.availableClasses ?? [slot.gameClass]).some(
+      alternateClass =>
+        alternateClass !== props.gameClass &&
+        props.slots.some(candidate => candidate.gameClass === alternateClass && !candidate.player),
+    )
+  })
   const primarySlot =
     (ownSlot?.gameClass === props.gameClass ? ownSlot : undefined) ??
     classSlots.find(slot => !slot.player) ??
-    classSlots[0]
-  const selected = ownSlot?.availableClasses ?? (ownSlot ? [ownSlot.gameClass] : [])
+    flexibleClassSlot
+  const selected = ownSlot
+    ? [...new Set([ownSlot.gameClass, ...(ownSlot.availableClasses ?? [])])]
+    : []
   const isPrimary = ownSlot?.gameClass === props.gameClass
   const blocker = joinBlocker(
     props.actor,
@@ -66,7 +77,7 @@ export function ClassPreferences(props: {
     props.defaultSkill,
     props.requireDiscordLink,
   )
-  const checked = !isPrimary && selected.includes(props.gameClass)
+  const checked = selected.includes(props.gameClass)
 
   return (
     <div
@@ -85,7 +96,13 @@ export function ClassPreferences(props: {
         data-class-primary
         data-class-primary-join={primarySlot?.id}
         disabled={!!blocker || !primarySlot}
-        title={blocker ?? 'Select ' + props.gameClass + ' as your main class'}
+        title={
+          blocker ??
+          (primarySlot
+            ? 'Click to join as ' + props.gameClass
+            : 'No free slot or flexible player available for ' + props.gameClass)
+        }
+        aria-label={'Join as ' + props.gameClass}
       >
         <GameClassIcon gameClass={props.gameClass} size={32} />
         <span>{props.gameClass}</span>
@@ -113,7 +130,7 @@ export function ClassPreferences(props: {
           {...(props.includeInForm === false ? {} : { name: 'classes' })}
           value={props.gameClass}
           checked={checked}
-          disabled={!!blocker || !ownSlot || isPrimary || classSlots.length === 0}
+          disabled={!!blocker || !ownSlot || classSlots.length === 0}
           data-class-preference
           data-class-preference-join={ownSlot?.id}
           aria-label={'Also available: ' + props.gameClass}

@@ -51,7 +51,7 @@ async function JoinGameButtonContent(props: {
       return <></>
     }
     const connectString = (slot ? props.game.connectString : props.game.stvConnectString) ?? ''
-    connectLink = connectStringToLink(connectString)
+    connectLink = await connectStringToLink(connectString)
     btnContent = slot ? <JoinAsPlayer slot={slot} /> : <JoinAsSpectator />
   }
 
@@ -84,7 +84,12 @@ async function JoinAsPlayer(props: { slot: GameSlotModel }) {
       <>
         <IconPlayerPlayFilled size={16} />
         join in{' '}
-        <span class="tabular-nums" data-countdown={timeLeftMs} safe>
+        <span
+          class="tabular-nums"
+          data-countdown={timeLeftMs}
+          data-countdown-until={props.slot.shouldJoinBy?.getTime()}
+          safe
+        >
           {formatCountdown(timeLeftMs)}
         </span>
       </>
