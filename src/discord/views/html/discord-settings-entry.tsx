@@ -125,7 +125,7 @@ export async function DiscordSettingsEntry(props: { steamId: SteamId64 }) {
               </code>
               <button
                 type="button"
-                class="button group relative shrink-0 transition duration-150 hover:-translate-y-0.5 active:scale-95 motion-reduce:transition-none"
+                class="button group relative shrink-0 duration-150 transition hover:-translate-y-0.5 active:scale-95 motion-reduce:transition-none"
                 data-variant="darker"
                 hx-ext="copy-to-clipboard"
                 data-copy-to-clipboard={`/link code:${generatedCode}`}
