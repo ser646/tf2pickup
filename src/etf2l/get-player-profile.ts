@@ -15,7 +15,7 @@ const etf2lPlayerResponseSchema = z.object({
 
 export async function getPlayerProfile(steamId: SteamId64): Promise<Etf2lProfile> {
   const url = `${environment.ETF2L_API_ENDPOINT}/player/${steamId}`
-  const response = await fetch(url)
+  const response = await fetch(url, { signal: AbortSignal.timeout(10_000) })
   if (!response.ok) {
     throw new Etf2lApiError(url, response, `${response.status} ${response.statusText}`)
   }

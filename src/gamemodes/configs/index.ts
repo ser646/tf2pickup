@@ -4,6 +4,7 @@ import { _4v4 } from './4v4'
 import { bball } from './bball'
 import { ultiduo } from './ultiduo'
 import { ultitrio } from './ultitrio'
+import { onevone } from './1v1'
 import type { GamemodeConfig } from '../types/gamemode-config'
 import { Gamemode } from '../../shared/types/gamemode'
 
@@ -14,4 +15,5 @@ export const gamemodeConfigs: Record<Gamemode, GamemodeConfig> = {
   [Gamemode.bball]: bball,
   [Gamemode.fours]: _4v4,
   [Gamemode.ultitrio]: ultitrio,
+  [Gamemode.onevone]: onevone,
 }

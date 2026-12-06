@@ -43,7 +43,7 @@ describe('ClassPreferences', () => {
     const availabilityCheckbox = html.querySelector('input[name="classes"][value="scout"]')
     expect(availabilityCheckbox).not.toBeNull()
     expect(availabilityCheckbox!.getAttribute('disabled')).toBeDefined()
-    expect(html.querySelector('button[data-class-primary]')).not.toBeNull()
+    expect(html.querySelector('button[data-class-primary][disabled]')).not.toBeNull()
     expect(html.text).toContain('Also available')
     expect(html.text).toContain('scout')
     expect(html.querySelector('#queue-class-preferences')).toBeNull()
@@ -97,7 +97,8 @@ describe('ClassPreferences', () => {
       ),
     )
 
-    expect(html.querySelector('button[data-class-primary-join="scout-1"]')).not.toBeNull()
+    expect(html.querySelector('button[data-class-primary][disabled]')).not.toBeNull()
+    expect(html.querySelector('button[data-class-primary-join="scout-1"]')).toBeNull()
     expect(html.querySelector('input[name="classes"][value="scout"][disabled]')).not.toBeNull()
   })
 
@@ -157,7 +158,78 @@ describe('ClassPreferences', () => {
         }),
       ),
     )
-    expect(primaryClassHtml.querySelector('input[value="soldier"][disabled]')).not.toBeNull()
+    expect(primaryClassHtml.querySelector('input[value="soldier"][checked]')).not.toBeNull()
+    expect(primaryClassHtml.querySelector('input[value="soldier"][disabled]')).toBeNull()
+  })
+
+  it('allows a full class header when one of its players can move to another free class', () => {
+    const slots = [
+      {
+        queue: new ObjectId() as QueueId,
+        id: 'scout-1',
+        gameClass: Tf2ClassName.scout,
+        availableClasses: [Tf2ClassName.scout, Tf2ClassName.medic],
+        player: { steamId: '76561198000000002' as SteamId64, name: 'Flexible', avatarUrl: '' },
+        ready: false,
+      },
+      {
+        queue: new ObjectId() as QueueId,
+        id: 'medic-1',
+        gameClass: Tf2ClassName.medic,
+        player: null,
+        ready: false,
+      },
+    ] as QueueSlotModel[]
+
+    const html = parse(
+      String(
+        ClassPreferences({
+          queue,
+          slots,
+          actor: actor as never,
+          defaultSkill: undefined,
+          gameClass: Tf2ClassName.scout,
+        }),
+      ),
+    )
+
+    expect(
+      html.querySelector('button[data-class-primary-join="scout-1"]:not([disabled])'),
+    ).not.toBeNull()
+  })
+
+  it('keeps a full class header disabled when its players have no other free class', () => {
+    const slots = [
+      {
+        queue: new ObjectId() as QueueId,
+        id: 'scout-1',
+        gameClass: Tf2ClassName.scout,
+        availableClasses: [Tf2ClassName.scout, Tf2ClassName.soldier],
+        player: { steamId: '76561198000000002' as SteamId64, name: 'Flexible', avatarUrl: '' },
+        ready: false,
+      },
+      {
+        queue: new ObjectId() as QueueId,
+        id: 'soldier-1',
+        gameClass: Tf2ClassName.soldier,
+        player: { steamId: '76561198000000003' as SteamId64, name: 'Soldier', avatarUrl: '' },
+        ready: false,
+      },
+    ] as QueueSlotModel[]
+
+    const html = parse(
+      String(
+        ClassPreferences({
+          queue,
+          slots,
+          actor: actor as never,
+          defaultSkill: undefined,
+          gameClass: Tf2ClassName.scout,
+        }),
+      ),
+    )
+
+    expect(html.querySelector('button[data-class-primary][disabled]')).not.toBeNull()
   })
 
   it('renders the original heading unchanged for signed-out viewers', () => {

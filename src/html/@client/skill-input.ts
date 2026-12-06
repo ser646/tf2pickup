@@ -43,3 +43,54 @@ function initSkillSpinner(spinner: HTMLElement) {
 }
 
 onLoadWithAttr('data-skill-spinner', initSkillSpinner)
+
+function initSkillOnboardingDialog(element: HTMLElement) {
+  if (!(element instanceof HTMLDialogElement)) return
+  if (!element.open) element.showModal()
+
+  const form = element.querySelector<HTMLFormElement>('[data-skill-form]')
+  if (!form || form.dataset['skillValidationInitialized'] === 'true') return
+  form.dataset['skillValidationInitialized'] = 'true'
+
+  form.addEventListener('submit', event => {
+    const fieldsets = Array.from(
+      form.querySelectorAll<HTMLFieldSetElement>('[data-skill-fieldset]'),
+    )
+    const missing = fieldsets.filter(
+      fieldset => !fieldset.querySelector('input[type="radio"]:checked'),
+    )
+
+    const summary = form.querySelector('[data-skill-validation-summary]')
+    if (summary) summary.classList.toggle('hidden', missing.length === 0)
+
+    for (const fieldset of fieldsets) {
+      const error = fieldset.querySelector('[data-skill-error]')
+      if (error) error.classList.toggle('hidden', !missing.includes(fieldset))
+      fieldset.classList.toggle('border-red-500', missing.includes(fieldset))
+    }
+
+    if (missing.length > 0) {
+      event.preventDefault()
+      missing[0]?.focus()
+      missing[0]?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }
+  })
+
+  form.addEventListener('change', event => {
+    const input = event.target
+    if (!(input instanceof HTMLInputElement) || input.type !== 'radio') return
+    const fieldset = input.closest<HTMLFieldSetElement>('[data-skill-fieldset]')
+    if (!fieldset) return
+    const error = fieldset.querySelector('[data-skill-error]')
+    if (error) error.classList.add('hidden')
+    fieldset.classList.remove('border-red-500')
+
+    const missing = Array.from(
+      form.querySelectorAll<HTMLFieldSetElement>('[data-skill-fieldset]'),
+    ).some(group => !group.querySelector('input[type="radio"]:checked'))
+    const summary = form.querySelector('[data-skill-validation-summary]')
+    if (summary) summary.classList.toggle('hidden', !missing)
+  })
+}
+
+onLoadWithAttr('data-skill-onboarding-dialog', initSkillOnboardingDialog)

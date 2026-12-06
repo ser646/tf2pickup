@@ -14,8 +14,8 @@ export async function StaticGameServerList() {
       <thead>
         <tr>
           <th class="w-[15%] border-b border-zinc-100/50 pb-3 text-left">Name</th>
-          <th class="w-[22%] border-b border-zinc-100/50 pb-3 text-left">IP address</th>
-          <th class="w-[22%] border-b border-zinc-100/50 pb-3 text-left">Internal IP address</th>
+          <th class="w-[22%] border-b border-zinc-100/50 pb-3 text-left">Public connect address</th>
+          <th class="w-[22%] border-b border-zinc-100/50 pb-3 text-left">RCON internal IP</th>
           <th class="w-[18%] border-b border-zinc-100/50 pb-3 text-left">RCON password</th>
           <th class="w-[8%] border-b border-zinc-100/50 pb-3 text-left">Online</th>
           <th class="border-b border-zinc-100/50 pb-3 text-left">Assigned to game</th>

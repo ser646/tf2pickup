@@ -9,9 +9,14 @@ export function RconConsoleDialog(props: { game: GameModel }) {
       <header>
         <span class="title">RCON console</span>
         {props.game.gameServer !== undefined && (
-          <span class="server" safe>
-            {props.game.gameServer.name}
-          </span>
+          <>
+            <span class="server" safe>
+              {props.game.gameServer.name}
+            </span>
+            <span class="server" title="Public game server address" safe>
+              {props.game.gameServer.address}:{props.game.gameServer.port}
+            </span>
+          </>
         )}
         <button type="button" class="close" onclick="this.closest('dialog').close()">
           <IconX />

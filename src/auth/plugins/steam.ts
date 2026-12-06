@@ -121,6 +121,7 @@ export default fp(
             'name',
             'avatar.medium',
             'preferences.soundVolume',
+            'preferences.discordVoiceLaunchMode',
             'hasAcceptedRules',
             'activeGame',
             'twitchTvProfile',

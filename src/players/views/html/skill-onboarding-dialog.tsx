@@ -3,6 +3,7 @@ import { Gamemode } from '../../../shared/types/gamemode'
 import type { User } from '../../../auth/types/user'
 import { gamemodeConfigs } from '../../../gamemodes/configs'
 import { Tf2ClassName } from '../../../shared/types/tf2-class-name'
+import { getVerifiedSkillMaxLevel } from '../../get-verified-skill-max-level'
 
 const classLabels: Record<Tf2ClassName, string> = {
   [Tf2ClassName.scout]: 'Scout',
@@ -29,7 +30,7 @@ const skillLevels = [
     value: 2,
     label: 'Beginner',
     description:
-      'You know the class basics and 6v6 rules, but are still learning positioning, rotations and teamplay. Roughly comparable to an entry-level league player (Open).',
+      'You know the class basics and 6v6 rules, but are still learning positioning, rotations and teamplay. Roughly comparable to ETF2L Open / Low.',
     color:
       'border-blue-500/50 bg-blue-500/15 text-blue-300 peer-checked:border-blue-400 peer-checked:bg-blue-600 peer-checked:text-white',
   },
@@ -37,7 +38,7 @@ const skillLevels = [
     value: 3,
     label: 'Familiar',
     description:
-      'You have some pickup or scrim experience. You understand your role, basic rotations, positioning and communication. Roughly in the lower-to-mid league range.',
+      'You have some pickup or scrim experience. You understand your role, basic rotations, positioning and communication. Roughly comparable to ETF2L Mid.',
     color:
       'border-yellow-500/50 bg-yellow-500/15 text-yellow-300 peer-checked:border-yellow-400 peer-checked:bg-yellow-600 peer-checked:text-white',
   },
@@ -51,15 +52,26 @@ const skillLevels = [
   },
   {
     value: 5,
-    label: 'Advanced',
+    label: 'Professional',
     description:
-      'You have extensive high-level 6v6 experience, strong gamesense and consistently effective decision-making. Roughly around Premiership level.',
+      'You have extensive high-level 6v6 experience, strong gamesense and consistently effective decision-making. Roughly comparable to ETF2L Premiership.',
     color:
       'border-red-500/50 bg-red-500/15 text-red-300 peer-checked:border-red-400 peer-checked:bg-red-600 peer-checked:text-white',
   },
 ] as const
 
-export async function SkillOnboardingDialog(props: { actor?: User | undefined }) {
+function getVerificationSummary(maxLevel: number): string {
+  if (maxLevel >= 5) return 'ETF2L verified: Premiership. Levels 1–5 are unlocked.'
+  if (maxLevel >= 4) return 'ETF2L verified: High / Division 1–2. Levels 1–4 are unlocked.'
+  if (maxLevel >= 3) return 'ETF2L verified: Mid. Levels 1–3 are unlocked.'
+  if (maxLevel >= 2) return 'ETF2L verified: Open / Low. Levels 1–2 are unlocked.'
+  return 'ETF2L checked: no recognized match found. Only Newbie is available.'
+}
+
+export async function SkillOnboardingDialog(props: {
+  actor?: User | undefined
+  verificationError?: 'profile-not-linked' | 'unavailable'
+}) {
   const actor = props.actor
   if (!actor) return <></>
 
@@ -83,14 +95,20 @@ export async function SkillOnboardingDialog(props: { actor?: User | undefined })
     return <></>
   }
 
-  const verification = player.etf2lSkillVerification
-  const maxLevel = verification?.maxLevel ?? 3
+  const verification =
+    player.etf2lSkillVerification?.apiVersion === 2 &&
+    player.etf2lSkillVerification.verificationVersion === 6
+      ? player.etf2lSkillVerification
+      : undefined
+  const maxLevel = getVerifiedSkillMaxLevel(verification)
+  const verificationPending = !verification && !props.verificationError
   const classes = gamemodeConfigs[Gamemode.sixes].classes
   const id = 'skill-onboarding-dialog'
 
   return (
     <>
       <dialog
+        data-skill-onboarding-dialog
         id={id}
         class="m-auto max-h-[calc(100vh-48px)] w-[min(100%-32px,720px)] overflow-y-auto rounded-lg border border-zinc-700 bg-zinc-950 p-6 text-zinc-100 shadow-2xl backdrop:bg-black/75"
         aria-labelledby="skill-onboarding-title"
@@ -107,31 +125,65 @@ export async function SkillOnboardingDialog(props: { actor?: User | undefined })
           </div>
 
           {verification ? (
+            <p class="rounded-md border border-zinc-700 bg-zinc-900 p-3 text-sm" role="status" safe>
+              {getVerificationSummary(maxLevel)}
+            </p>
+          ) : props.verificationError === 'profile-not-linked' ? (
             <p class="rounded-md border border-zinc-700 bg-zinc-900 p-3 text-sm" role="status">
-              {verification.maxLevel >= 5
-                ? 'ETF2L verified: Premiership history found. Levels 1–5 are unlocked for every class.'
-                : verification.maxLevel >= 4
-                  ? 'ETF2L verified: High / Division 1–2 history found. Levels 1–4 are unlocked for every class.'
-                  : 'ETF2L checked: no qualifying High or Premiership history found. Levels 1–3 are available for every class.'}
-              {verification.highestDivision
-                ? ' Highest qualifying division: ' + verification.highestDivision + '.'
-                : ''}
+              No ETF2L profile is linked to this Steam account. Newbie is available.
+            </p>
+          ) : props.verificationError === 'unavailable' ? (
+            <p class="rounded-md border border-zinc-700 bg-zinc-900 p-3 text-sm" role="status">
+              ETF2L history could not be checked right now. Refresh the page to try again. Newbie is
+              always available.
             </p>
           ) : (
-            <p class="text-sm text-zinc-400">
-              You can verify your ETF2L history now, or choose levels 1–3 for each class without
-              verification. Verification only unlocks levels 4–5; it does not choose your levels for
-              you.
+            <p class="rounded-md border border-zinc-700 bg-zinc-900 p-3 text-sm" role="status">
+              Checking your ETF2L 6v6 match history automatically…
             </p>
           )}
 
-          <form action={'/players/' + actor.player.steamId + '/skill-onboarding'} method="post">
+          {verificationPending && (
+            <form
+              class="hidden"
+              data-etf2l-auto-verification
+              hx-post={'/players/' + actor.player.steamId + '/skill-onboarding/verify'}
+              hx-trigger="load"
+              hx-target={'#' + id}
+              hx-swap="outerHTML"
+            />
+          )}
+
+          <form
+            action={'/players/' + actor.player.steamId + '/skill-onboarding'}
+            method="post"
+            data-skill-form
+          >
             <div class="flex flex-col gap-5">
+              <p
+                class="hidden rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300"
+                data-skill-validation-summary
+                role="alert"
+              >
+                Choose one skill level for every class before saving.
+              </p>
               {classes.map(({ name }) => (
-                <fieldset class="rounded-md border border-zinc-700 p-4">
+                <fieldset
+                  class="rounded-md border border-zinc-700 p-4"
+                  data-skill-fieldset
+                  disabled={verificationPending}
+                  tabindex="-1"
+                >
                   <legend class="px-2 text-lg font-bold" safe>
                     {classLabels[name]}
                   </legend>
+                  <p
+                    class="mb-3 hidden rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300"
+                    data-skill-error
+                    role="alert"
+                  >
+                    Choose one skill level for this class.
+                  </p>
                   <div class="flex flex-wrap gap-2">
                     {skillLevels.map(({ value, label, color, description }) => (
                       <label class="group relative cursor-pointer">
@@ -141,7 +193,6 @@ export async function SkillOnboardingDialog(props: { actor?: User | undefined })
                           name={'skill_' + name}
                           value={String(value)}
                           disabled={value > maxLevel}
-                          required
                         />
                         <span
                           aria-describedby={'skill-tooltip-' + name + '-' + String(value)}
@@ -158,16 +209,25 @@ export async function SkillOnboardingDialog(props: { actor?: User | undefined })
                           id={'skill-tooltip-' + name + '-' + String(value)}
                           role="tooltip"
                           class={[
-                            'pointer-events-none absolute bottom-full z-50 mb-3 w-64 max-w-[calc(100vw-64px)] rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2.5 text-left text-xs leading-relaxed font-normal text-zinc-200 opacity-0 shadow-xl shadow-black/40 transition duration-150 group-focus-within:opacity-100 group-hover:opacity-100',
-                            value <= 2
-                              ? 'left-0'
-                              : value >= 5
-                                ? 'right-0'
+                            'pointer-events-none absolute bottom-full z-50 mb-3 w-64 max-w-[calc(100vw-64px)] rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2.5 text-left text-xs leading-relaxed font-normal text-zinc-200 opacity-0 shadow-xl shadow-black/40 transition duration-150 group-hover:opacity-100',
+                            value === 1
+                              ? 'left-0 translate-x-0'
+                              : value === 5
+                                ? 'right-0 translate-x-0'
                                 : 'left-1/2 -translate-x-1/2',
                           ]}
                         >
                           {description}
-                          <span class="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-zinc-700" />
+                          <span
+                            class={[
+                              'absolute top-full border-4 border-transparent border-t-zinc-700',
+                              value === 1
+                                ? 'left-12'
+                                : value === 5
+                                  ? 'right-12'
+                                  : 'left-1/2 -translate-x-1/2',
+                            ]}
+                          />
                         </span>
                       </label>
                     ))}
@@ -176,36 +236,23 @@ export async function SkillOnboardingDialog(props: { actor?: User | undefined })
               ))}
             </div>
             <div class="mt-5">
-              <button type="submit" class="button" data-variant="accent">
+              <button
+                type="submit"
+                class="button"
+                data-variant="accent"
+                disabled={verificationPending}
+              >
                 Save class skills
               </button>
             </div>
           </form>
 
-          {!verification && (
-            <form
-              action={'/players/' + actor.player.steamId + '/skill-onboarding/verify'}
-              method="post"
-              hx-post={'/players/' + actor.player.steamId + '/skill-onboarding/verify'}
-              hx-target="#skill-onboarding-dialog"
-              hx-swap="outerHTML"
-            >
-              <button type="submit" class="button" data-variant="secondary">
-                Verify ETF2L history
-              </button>
-            </form>
-          )}
           <p class="text-xs text-zinc-400">
-            These are self-assessed skill tags for each class in 6v6 pickups, not official ETF2L
-            divisions. The division examples above are only a rough guide, not an automatic
-            conversion.
+            ETF2L divisions unlock tags as follows: Open / Low → Beginner, Mid → Familiar,
+            High / Division 1–2 → Experienced, Premiership → Professional.
           </p>
         </div>
       </dialog>
-      <script>{`
-        const dialog = document.getElementById('${id}');
-        if (dialog && !dialog.open) dialog.showModal();
-      `}</script>
     </>
   )
 }

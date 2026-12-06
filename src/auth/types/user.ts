@@ -9,6 +9,7 @@ export interface User {
     | 'avatar.medium'
     | 'name'
     | 'preferences.soundVolume'
+    | 'preferences.discordVoiceLaunchMode'
     | 'hasAcceptedRules'
     | 'activeGame'
     | 'twitchTvProfile'

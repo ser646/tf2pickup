@@ -36,6 +36,7 @@ describe.each(queuePresets)('preset $slug', preset => {
     bball: 'etf2l_bball',
     '4v4': undefined,
     ultitrio: undefined,
+    '1v1': 'etf2l_6v6',
   }[preset.gamemode]
 
   it.runIf(gamemodePrefix)('execs an ETF2L config of its own gamemode on every map', () => {

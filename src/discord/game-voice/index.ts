@@ -20,6 +20,7 @@ import { VoiceServerType } from '../../shared/types/voice-server-type'
 import { tasks } from '../../tasks'
 import { discord } from '../index'
 import { buildPrivateVoiceChannelOverwrites } from './permission-overwrites'
+import { isVoiceSeatingState, voiceSeatingStates } from './voice-seating'
 
 interface VoiceSetup {
   guildId: string
@@ -320,7 +321,7 @@ async function lockChannelForCleanup(
     .map(state => state.id)
 
   await channel.permissionOverwrites.set(
-    permissionOverwrites(ctx, [], occupants),
+    permissionOverwrites(ctx, [], [], occupants),
     `Lock access while cleaning up game ${gameNumber}`,
   )
   return occupants
@@ -355,12 +356,14 @@ async function ensureBotChannelAccess(ctx: VoiceContext, channel: VoiceChannel):
 function permissionOverwrites(
   { guild }: VoiceContext,
   userIds: string[],
+  visibleOnlyUserIds: string[] = [],
   deniedUserIds: string[] = [],
 ) {
   return buildPrivateVoiceChannelOverwrites(
     guild.id,
     discord.client!.user!.id,
     userIds,
+    visibleOnlyUserIds,
     deniedUserIds,
   )
 }
@@ -369,9 +372,10 @@ async function findOrCreateTeamChannel(
   game: GameModel,
   team: Tf2Team,
   userIds: string[],
+  opposingUserIds: string[],
 ): Promise<VoiceChannel> {
   const name = `${game.number}-${team.toUpperCase()}`
-  const overwrites = permissionOverwrites(ctx, userIds)
+  const overwrites = permissionOverwrites(ctx, userIds, opposingUserIds)
   const existing = ctx.guild.channels.cache.find(
     channel =>
       channel.type === ChannelType.GuildVoice &&
@@ -390,7 +394,7 @@ async function findOrCreateTeamChannel(
       )
       .map(voiceState => voiceState.id)
     await existing.permissionOverwrites.set(
-      permissionOverwrites(ctx, userIds, formerMembers),
+      permissionOverwrites(ctx, userIds, opposingUserIds, formerMembers),
       `Restore private access for game ${game.number} ${team.toUpperCase()} channel`,
     )
     return existing
@@ -481,7 +485,7 @@ async function updateSlotVoiceUrls(
 }
 
 async function seatGamePlayers(ctx: VoiceContext, game: GameModel, users: TeamUserIds) {
-  if (game.state !== GameState.started) {
+  if (!isVoiceSeatingState(game.state)) {
     return
   }
 
@@ -512,8 +516,8 @@ async function openUnlocked(game: GameModel): Promise<void> {
   const users = await usersPresentInGuild(ctx, await teamUserIds(game))
 
   const [blu, red] = await Promise.all([
-    findOrCreateTeamChannel(ctx, game, Tf2Team.blu, users[Tf2Team.blu]),
-    findOrCreateTeamChannel(ctx, game, Tf2Team.red, users[Tf2Team.red]),
+    findOrCreateTeamChannel(ctx, game, Tf2Team.blu, users[Tf2Team.blu], users[Tf2Team.red]),
+    findOrCreateTeamChannel(ctx, game, Tf2Team.red, users[Tf2Team.red], users[Tf2Team.blu]),
   ])
 
   const channels = {
@@ -631,7 +635,12 @@ async function syncUnlocked(game: GameModel): Promise<void> {
         )
         .map(voiceState => voiceState.id)
       await channel.permissionOverwrites.set(
-        permissionOverwrites(ctx, entry.userIds, formerMembers),
+        permissionOverwrites(
+          ctx,
+          entry.userIds,
+          entries[index === 0 ? 1 : 0]!.userIds,
+          formerMembers,
+        ),
         `Temporarily lock down team access for game ${game.number}`,
       )
     }),
@@ -668,11 +677,7 @@ async function syncUnlocked(game: GameModel): Promise<void> {
         throw error
       }
 
-      if (
-        !member.permissions.has(PermissionFlagsBits.Administrator) &&
-        !entry.userIds.includes(member.id) &&
-        member.voice.channelId === channel.id
-      ) {
+      if (!entry.userIds.includes(member.id) && member.voice.channelId === channel.id) {
         // The temporary overwrite set above already blocks this member from rejoining.
         await member.voice.setChannel(ctx.lobby)
       }
@@ -686,7 +691,7 @@ async function syncUnlocked(game: GameModel): Promise<void> {
         throw new Error(`Discord match voice channel is missing: ${entry.channelId}`)
       }
       return channel.permissionOverwrites.set(
-        permissionOverwrites(ctx, entry.userIds),
+        permissionOverwrites(ctx, entry.userIds, entries[index === 0 ? 1 : 0]!.userIds),
         `Synchronize team access for game ${game.number}`,
       )
     }),
@@ -725,20 +730,20 @@ export async function seatFromLobby(
   let game = player.activeGame
     ? await collections.games.findOne({ number: player.activeGame })
     : null
-  if (game?.state !== GameState.started) {
+  if (!game || !isVoiceSeatingState(game.state)) {
     game = await collections.games.findOne({
-      state: GameState.started,
+      state: { $in: voiceSeatingStates },
       'slots.player': player.steamId,
     })
   }
-  if (game?.state !== GameState.started || !game.discordVoiceChannels) {
+  if (!game || !isVoiceSeatingState(game.state) || !game.discordVoiceChannels) {
     return
   }
 
   try {
     await runForGame(game.number, async () => {
       const latest = await collections.games.findOne({ number: game.number })
-      if (latest?.state !== GameState.started || !latest.discordVoiceChannels) {
+      if (!latest || !isVoiceSeatingState(latest.state) || !latest.discordVoiceChannels) {
         return
       }
 
@@ -787,7 +792,7 @@ export async function seatFromLobby(
       if (otherTeamChannel.permissionOverwrites.cache.has(userId)) {
         await otherTeamChannel.permissionOverwrites.edit(
           userId,
-          { ViewChannel: false, Connect: false },
+          { ViewChannel: true, Connect: false },
           { reason: 'Remove a player from their previous team channel' },
         )
       }
@@ -853,28 +858,32 @@ async function closeUnlocked(game: GameModel): Promise<void> {
         channel.parentId === orphanContext.category.id &&
         orphanNames.has(channel.name),
     )
+    // Lock both orphaned team channels, then move every occupant before deleting either.
+    await Promise.all(orphanChannels.map(channel => ensureBotChannelAccess(orphanContext, channel)))
+    const occupantsByChannel = await Promise.all(
+      orphanChannels.map(channel => lockChannelForCleanup(orphanContext, channel, game.number)),
+    )
+    for (const [index, channel] of orphanChannels.entries()) {
+      await Promise.all(
+        occupantsByChannel[index]!.map(async userId => {
+          try {
+            const member = await orphanContext.guild.members.fetch(userId)
+            if (member.voice.channelId === channel.id) {
+              await member.voice.setChannel(orphanContext.lobby)
+            }
+          } catch (error) {
+            if (orphanContext.guild.voiceStates.cache.get(userId)?.channelId === channel.id) {
+              throw error
+            }
+            logger.warn(
+              { error, gameNumber: game.number, userId },
+              'failed to return a player from an orphaned Discord channel',
+            )
+          }
+        }),
+      )
+    }
     for (const channel of orphanChannels) {
-      await ensureBotChannelAccess(orphanContext, channel)
-      const occupants = await lockChannelForCleanup(orphanContext, channel, game.number)
-      for (const userId of occupants) {
-        try {
-          const member = await orphanContext.guild.members.fetch(userId)
-          if (
-            member.voice.channelId === channel.id &&
-            !member.permissions.has(PermissionFlagsBits.Administrator)
-          ) {
-            await member.voice.setChannel(orphanContext.lobby)
-          }
-        } catch (error) {
-          if (orphanContext.guild.voiceStates.cache.get(userId)?.channelId === channel.id) {
-            throw error
-          }
-          logger.warn(
-            { error, gameNumber: game.number, userId },
-            'failed to return a player from an orphaned Discord channel',
-          )
-        }
-      }
       await channel.delete(`Remove orphaned voice channel for ended game ${game.number}`)
     }
     return
@@ -885,11 +894,14 @@ async function closeUnlocked(game: GameModel): Promise<void> {
   const lobbyVoiceChannel = ctx.lobby
   let allChannelsDeleted = true
 
+  const teamChannels: VoiceChannel[] = []
+  const failedMemberReturns = new Set<string>()
+
+  // Resolve and lock both team channels first. Do not delete either channel until
+  // every occupant from both teams has been moved successfully to the shared lobby.
   for (const channelId of [channels.blu, channels.red]) {
     const channel = await fetchChannelOrMissing(guild, channelId)
-    if (!channel) {
-      continue
-    }
+    if (!channel) continue
     if (channel.type !== ChannelType.GuildVoice) {
       allChannelsDeleted = false
       logger.warn(
@@ -898,43 +910,62 @@ async function closeUnlocked(game: GameModel): Promise<void> {
       )
       continue
     }
-
     await ensureBotChannelAccess(ctx, channel)
+    teamChannels.push(channel)
+  }
 
-    const occupants = await lockChannelForCleanup(ctx, channel, game.number)
-    const failedMemberReturns = new Set<string>()
-    await Promise.all(
-      occupants.map(async userId => {
-        try {
-          const member = await guild.members.fetch(userId)
-          if (
-            !member.permissions.has(PermissionFlagsBits.Administrator) &&
-            member.voice.channelId === channel.id
-          ) {
-            await member.voice.setChannel(lobbyVoiceChannel)
+  if (allChannelsDeleted) {
+    await Promise.all(teamChannels.map(channel => lockChannelForCleanup(ctx, channel, game.number)))
+
+    for (const channel of teamChannels) {
+      const occupants = [...guild.voiceStates.cache.values()]
+        .filter(state => state.channelId === channel.id && state.id !== client.user.id)
+        .map(state => state.id)
+      await Promise.all(
+        occupants.map(async userId => {
+          try {
+            const member = await guild.members.fetch(userId)
+            if (member.voice.channelId === channel.id) {
+              await member.voice.setChannel(lobbyVoiceChannel)
+            }
+          } catch (error) {
+            if (guild.voiceStates.cache.get(userId)?.channelId === channel.id) {
+              failedMemberReturns.add(userId)
+            }
+            logger.warn(
+              { error, gameNumber: game.number, userId },
+              'failed to return player to Discord lobby',
+            )
           }
-        } catch (error) {
-          if (guild.voiceStates.cache.get(userId)?.channelId === channel.id) {
-            failedMemberReturns.add(userId)
-          }
-          logger.warn({ error, userId }, 'failed to return player to Discord lobby')
-        }
-      }),
-    )
+        }),
+      )
+    }
 
     if (failedMemberReturns.size > 0) {
       allChannelsDeleted = false
-      continue
     }
+  }
 
-    try {
-      await channel.delete(`Game ${game.number} ended`)
-    } catch (error) {
-      allChannelsDeleted = false
-      logger.error(
-        { error, gameNumber: game.number, channelId },
-        'failed to delete Discord match channel',
-      )
+  // Deletion is a separate phase: both RED and BLU are now empty before either is removed.
+  if (allChannelsDeleted) {
+    for (const channel of teamChannels) {
+      if (guild.voiceStates.cache.some(state => state.channelId === channel.id)) {
+        allChannelsDeleted = false
+        logger.warn(
+          { gameNumber: game.number, channelId: channel.id },
+          'Discord match channel still has occupants; postponing deletion',
+        )
+        continue
+      }
+      try {
+        await channel.delete(`Game ${game.number} ended`)
+      } catch (error) {
+        allChannelsDeleted = false
+        logger.error(
+          { error, gameNumber: game.number, channelId: channel.id },
+          'failed to delete Discord match channel',
+        )
+      }
     }
   }
 

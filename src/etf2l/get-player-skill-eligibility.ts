@@ -4,11 +4,20 @@ import { Etf2lApiError } from './errors/etf2l-api.error'
 
 const matchSchema = z
   .object({
-    competition: z.object({ id: z.number() }).loose(),
     division: z
-      .union([z.string(), z.object({ name: z.string() }).loose()])
+      .union([z.string(), z.object({ name: z.string().nullable() }).loose()])
       .nullable()
       .optional(),
+    competition: z
+      .object({
+        name: z.string().optional(),
+        category: z.string().nullable().optional(),
+        type: z.string().nullable().optional(),
+      })
+      .loose()
+      .nullable()
+      .optional(),
+    time: z.union([z.number(), z.string()]).nullable().optional(),
   })
   .loose()
 
@@ -16,84 +25,126 @@ const matchesResponseSchema = z.object({
   results: z
     .object({
       data: z.array(matchSchema),
-      last_page: z.number().int().positive(),
+      current_page: z.number().int().positive().optional(),
+      last_page: z.number().int().positive().optional(),
     })
     .loose(),
 })
 
+type Etf2lMatch = z.infer<typeof matchSchema>
+type TeamType = '6on6' | 'Highlander'
+
 export interface Etf2lSkillEligibility {
-  maxLevel: 3 | 4 | 5
+  maxLevel: 1 | 2 | 3 | 4 | 5
   highestDivision?: string
   qualifyingMatches: number
 }
 
-const pagesToCheck = 3
 const matchesPerPage = 100
-const minimumMatches = 3
 
 /**
- * Checks completed ETF2L 6v6 matches. Three matches in the same competition
- * and division are required before that division can unlock a higher self-selected skill.
- * Only the newest 300 matches are inspected to keep API usage bounded.
+ * ETF2L API v2 documents "players" as an array query parameter and returns
+ * matches newest-first. We deliberately query both formats together so the
+ * newest official match wins, regardless of season or game mode.
  */
 export async function getPlayerSkillEligibility(playerId: number): Promise<Etf2lSkillEligibility> {
-  const matches: z.infer<typeof matchSchema>[] = []
-  let lastPage = 1
+  const signal = AbortSignal.timeout(30_000)
 
-  for (let page = 1; page <= Math.min(lastPage, pagesToCheck); page++) {
-    const params = new URLSearchParams({
-      'players[]': String(playerId),
-      team_type: '6on6',
-      scheduled: '0',
-      limit: String(matchesPerPage),
-      page: String(page),
-    })
-    const url = environment.ETF2L_API_ENDPOINT + '/matches?' + params.toString()
-    const response = await fetch(url)
-    if (!response.ok) {
-      throw new Etf2lApiError(url, response, `${response.status} ${response.statusText}`)
+  for (let page = 1; ; page++) {
+    const pageResult = await fetchMatchPage(playerId, page, signal)
+    const latest = pageResult.matches
+      .filter(match => !isCup(match))
+      .map(match => {
+        const division =
+          typeof match.division === 'string' ? match.division : (match.division?.name ?? '')
+        const teamType = teamTypeForMatch(match)
+        const level = teamType ? levelForDivision(division, teamType) : undefined
+        const time = matchTimestamp(match.time)
+        return level === undefined || time === undefined
+          ? undefined
+          : { division, level, time, teamType }
+      })
+      .filter((match): match is NonNullable<typeof match> => match !== undefined)
+      .sort((a, b) => b.time - a.time)[0]
+
+    if (latest) {
+      return {
+        maxLevel: latest.level,
+        highestDivision:
+          latest.teamType === 'Highlander'
+            ? latest.division + ' (Highlander → 6v6)'
+            : latest.division,
+        qualifyingMatches: 1,
+      }
     }
 
-    const data = await matchesResponseSchema.parseAsync(await response.json())
-    matches.push(...data.results.data)
-    lastPage = data.results.last_page
+    if (page >= (pageResult.lastPage ?? page)) break
   }
 
-  const counts = new Map<string, { division: string; count: number }>()
-  for (const match of matches) {
-    const division =
-      typeof match.division === 'string' ? match.division : (match.division?.name ?? '')
-    if (!division) continue
+  return { maxLevel: 1, qualifyingMatches: 0 }
+}
 
-    const key = `${match.competition.id}:${division.toLowerCase()}`
-    const current = counts.get(key)
-    counts.set(key, { division, count: (current?.count ?? 0) + 1 })
+async function fetchMatchPage(
+  playerId: number,
+  page: number,
+  signal: AbortSignal,
+): Promise<{ matches: Etf2lMatch[]; lastPage: number | undefined }> {
+  const params = new URLSearchParams({
+    scheduled: '0',
+    limit: String(matchesPerPage),
+    page: String(page),
+  })
+  params.append('players[]', String(playerId))
+  const url = environment.ETF2L_API_ENDPOINT + '/matches?' + params.toString()
+  const response = await fetch(url, { signal })
+  if (!response.ok) {
+    throw new Etf2lApiError(url, response, `${response.status} ${response.statusText}`)
   }
 
-  const qualifying = [...counts.values()].filter(item => item.count >= minimumMatches)
-  const premiership = qualifying
-    .filter(item => /^premiership$/i.test(item.division))
-    .sort((a, b) => b.count - a.count)[0]
+  const data = await matchesResponseSchema.parseAsync(await response.json())
+  return { matches: data.results.data, lastPage: data.results.last_page }
+}
 
-  if (premiership) {
-    return {
-      maxLevel: 5,
-      highestDivision: premiership.division,
-      qualifyingMatches: premiership.count,
-    }
+function teamTypeForMatch(match: Etf2lMatch): TeamType | undefined {
+  const type = match.competition?.type?.toLowerCase() ?? ''
+  if (type === '6v6' || type === '6on6' || type === '6 vs 6') return '6on6'
+  if (type === 'highlander') return 'Highlander'
+  return undefined
+}
+
+function matchTimestamp(time: number | string | null | undefined): number | undefined {
+  if (typeof time === 'number' && Number.isFinite(time)) return time
+  if (typeof time === 'string') {
+    const parsed = Date.parse(time)
+    if (Number.isFinite(parsed)) return parsed
+  }
+  return undefined
+}
+
+function isCup(match: Etf2lMatch): boolean {
+  const name = match.competition?.name?.toLowerCase() ?? ''
+  const category = match.competition?.category?.toLowerCase() ?? ''
+  return name.includes('cup') || category.includes('cup') || name.includes('nations')
+}
+
+function levelForDivision(division: string, teamType: TeamType): 1 | 2 | 3 | 4 | 5 | undefined {
+  const normalized = division
+    .trim()
+    .toLowerCase()
+    .replace(/[._-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+  if (teamType === 'Highlander') {
+    if (/\b(prem|premiership)\b/.test(normalized)) return 4
+    if (/\b(high|div(?:ision)?\s*1[a-z]?)\b/.test(normalized)) return 3
+    if (/\b(mid)\b/.test(normalized)) return 2
+    if (/\bdiv(?:ision)?\s*2[a-z]?\b/.test(normalized)) return 3
+    if (/\b(low|fresh|div(?:ision)?\s*[3456][a-z]?)\b/.test(normalized)) return 2
+    return undefined
   }
 
-  const high = qualifying
-    .filter(item => /^(high|division\s*[12][a-z]?)$/i.test(item.division.trim()))
-    .sort((a, b) => b.count - a.count)[0]
-
-  if (high) {
-    return {
-      maxLevel: 4,
-      highestDivision: high.division,
-      qualifyingMatches: high.count,
-    }
-  }
-
-  return { maxLevel: 3, qualifyingMatches: 0 }
+  if (/\b(prem|premiership)\b/.test(normalized)) return 5
+  if (/\b(high|div(?:ision)?\s*[12][a-z]?)\b/.test(normalized)) return 4
+  if (/\b(mid|div(?:ision)?\s*[34][a-z]?)\b/.test(normalized)) return 3
+  if (/\b(open|low|fresh|div(?:ision)?\s*[56][a-z]?)\b/.test(normalized)) return 2
+  return undefined
 }
